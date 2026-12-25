@@ -4,7 +4,7 @@
 // ==========================================================
 const rnd = {
     source: 'names', style: 'wheel',
-    students: [], excluded: new Set(), picked: [],
+    students: [], excluded: new Set(), picked: [], removed: new Set(), winner: null,
     busy: false, run: 0, angle: 0
 };
 const RND_COLORS = ['#cfe6fa', '#e1ddfa', '#cdf0e6', '#fdf3cf', '#ffd9e2', '#d2f0f3'];
@@ -43,7 +43,7 @@ function setRandomSource(source) {
     el('rnd-src-count').className = source === 'count' ? 'on' : '';
     el('rnd-names-box').classList.toggle('hidden', source !== 'names');
     el('rnd-count-box').classList.toggle('hidden', source !== 'count');
-    if (changed) rnd.picked = [];
+    if (changed) { rnd.picked = []; rnd.removed.clear(); }
     renderRandomStage();
 }
 
@@ -81,10 +81,7 @@ function randomAll() {
 }
 
 function randomPool() {
-    const all = randomAll();
-    if (!el('rnd-norepeat').checked) return all;
-    const done = new Set(rnd.picked.map(p => p.key));
-    return all.filter(p => !done.has(p.key));
+    return randomAll().filter(p => !rnd.removed.has(p.key));
 }
 
 const shortLabel = p => (p.name ? p.name.split(/\s+/)[0] : p.no);
@@ -95,7 +92,12 @@ function renderRandomStage() {
     el('rnd-left').innerText = `เหลือให้สุ่ม ${pool.length} คน`;
     el('rnd-history').innerHTML = rnd.picked.length === 0
         ? '<span class="text-[11px] faint">ยังไม่มี</span>'
-        : rnd.picked.map((p, i) => `<span class="chip chip-gold">${i + 1}. ${esc(p.no)}${p.name ? ' ' + esc(shortLabel(p)) : ''}</span>`).join('');
+        : rnd.picked.map((p, i) => {
+            const label = `${i + 1}. ${esc(p.no)}${p.name ? ' ' + esc(shortLabel(p)) : ''}`;
+            return rnd.removed.has(p.key)
+                ? `<button class="chip chip-danger" style="text-decoration:line-through" title="ใส่กลับ" onclick="restoreRandom(${i})">${label}</button>`
+                : `<span class="chip chip-gold">${label}</span>`;
+        }).join('');
     el('rnd-go').disabled = pool.length === 0;
     el('rnd-go').classList.toggle('hidden', rnd.style === 'box');
 
@@ -237,6 +239,7 @@ function announce(winner) {
     setTimeout(() => {
         if (run !== rnd.run) return;
         rnd.picked.push(winner);
+        rnd.winner = winner;
         el('rnd-win-no').innerText = winner.no;
         el('rnd-win-name').innerText = winner.name;
         el('rnd-modal').classList.remove('hidden');
@@ -244,7 +247,9 @@ function announce(winner) {
     }, 500);
 }
 
-function closeRandomResult() {
+function closeRandomResult(remove) {
+    if (remove && rnd.winner) rnd.removed.add(rnd.winner.key);
+    rnd.winner = null;
     el('rnd-modal').classList.add('hidden');
     rnd.busy = false;
     renderRandomStage();
@@ -264,6 +269,13 @@ function throwConfetti() {
 function resetRandom() {
     if (rnd.busy) return;
     rnd.picked = [];
+    rnd.removed.clear();
+    renderRandomStage();
+}
+
+function restoreRandom(i) {
+    if (rnd.busy || !rnd.picked[i]) return;
+    rnd.removed.delete(rnd.picked[i].key);
     renderRandomStage();
 }
 
