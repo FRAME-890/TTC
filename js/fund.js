@@ -9,6 +9,7 @@ async function loadFundData() {
         const { data: config } = await _supabase.from('classroom_funds').select('*').order('id', { ascending: false }).limit(1).maybeSingle();
         currentFundConfig = config;
         renderAdminFundStatus();
+        if (!document.getElementById('fund-page')) return; // หน้า /admin มีแค่ส่วนจัดการ
 
         if (!currentFundConfig) {
             document.getElementById('fund-target-title').innerText = 'ยังไม่มีหัวข้อเก็บเงิน';
