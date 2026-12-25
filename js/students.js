@@ -138,8 +138,9 @@ async function saveStudentEdit() {
 
     if (userData && String(userData.student_id) === String(sid)) {
         userData = { ...userData, name, role };
-        localStorage.setItem(SESSION_KEY, JSON.stringify(userData));
-        showNav();
+        // อัปเดตเซสชันหน้าหลักเฉพาะเมื่อเป็นบัญชีเดียวกัน
+        const main = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+        if (main && String(main.student_id) === String(sid)) localStorage.setItem(SESSION_KEY, JSON.stringify(userData));
     }
     document.getElementById('student-modal').classList.add('hidden');
     showAlert('สำเร็จ', 'บันทึกข้อมูลนักเรียนเรียบร้อยแล้ว', 'success');
