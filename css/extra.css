@@ -1,0 +1,52 @@
+/* ==========================================================
+   สไตล์ของระบบใหม่: เมนู 07-08, ถามมาเราจะตอบ, สุ่มเลขที่
+   ========================================================== */
+.menu-card:nth-child(7) .ring{background:#ffe3ef}
+.menu-card:nth-child(8) .ring{background:#e1ddfa}
+a.menu-card{display:block;text-decoration:none;color:inherit}
+
+/* ---------- ask / answer ---------- */
+.ask-wrap{width:100%;max-width:460px;margin:24px auto;text-align:center}
+.ask-box{padding:0;overflow:hidden;border-radius:30px}
+.ask-head{padding:26px 22px 20px;background:linear-gradient(135deg,#cfe6fb,#e1ddfa 55%,#ffe3ef)}
+.ask-body{padding:22px}
+.ask-body textarea{height:150px;font-size:15px}
+.q-card{display:block;width:100%;text-align:left;padding:16px 18px;border-radius:20px;background:#fff;
+  border:1.5px solid var(--line);box-shadow:var(--shadow);transition:.2s;font-size:13px;line-height:1.7;
+  white-space:pre-wrap;overflow-wrap:anywhere}
+.q-card:hover{transform:translateY(-2px);border-color:var(--goldlo)}
+.q-card.on{border-color:var(--gold);box-shadow:0 0 0 3px var(--goldlo)}
+.story-canvas{width:100%;max-width:300px;height:auto;aspect-ratio:9/16;border-radius:22px;box-shadow:0 24px 48px -24px rgba(38,67,94,.55);display:block;margin:0 auto}
+
+/* ---------- random ---------- */
+.name-chip{font-size:11px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line2);background:#fff;transition:.15s}
+.name-chip.off{opacity:.4;text-decoration:line-through;border-style:dashed}
+.wheel-box{position:relative;width:100%;max-width:420px;margin:0 auto}
+.wheel-box canvas{width:100%;height:auto;display:block}
+.wheel-pin{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;z-index:2;
+  border-left:15px solid transparent;border-right:15px solid transparent;border-top:30px solid #e86a8a;
+  filter:drop-shadow(0 4px 4px rgba(38,67,94,.3))}
+.pond{position:relative;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#bfe6f7,#8fcdee);padding:10px 0}
+.lane{position:relative;height:62px;border-bottom:2px dashed rgba(255,255,255,.55)}
+.lane:last-child{border-bottom:0}
+.pond-finish{position:absolute;top:0;bottom:0;right:26px;width:12px;
+  background:repeating-conic-gradient(#26435e 0 25%,#fff 0 50%) 0 0/12px 12px;opacity:.55}
+.duck{position:absolute;left:0;top:4px;width:56px;text-align:center;will-change:transform}
+.duck svg{display:block;width:46px;height:38px;margin:0 auto;animation:bob .9s ease-in-out infinite}
+.duck span{display:block;font-size:9px;font-weight:600;color:var(--ink);white-space:nowrap;line-height:1.2;
+  background:rgba(255,255,255,.85);border-radius:9px;padding:0 6px;width:max-content;max-width:90px;overflow:hidden;text-overflow:ellipsis;margin:0 auto}
+.duck.win svg{filter:drop-shadow(0 0 8px #ffd43b)}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(3px) rotate(4deg)}}
+.gift-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px}
+.gift{aspect-ratio:1/1;border-radius:22px;background:#fff;border:1.5px solid var(--line);box-shadow:var(--shadow);
+  font-size:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:.2s}
+.gift:hover:not(:disabled){transform:translateY(-4px) rotate(-3deg)}
+.gift:disabled{cursor:default}
+.gift.shake{animation:shake .12s linear infinite}
+.gift.open{background:linear-gradient(135deg,#fdf3cf,#ffe3ef);animation:pop .35s ease-out;font-size:30px}
+.gift.open b{font-size:11px;color:var(--goldhi);padding:0 6px;text-align:center;line-height:1.3}
+.gift.dim{opacity:.35}
+@keyframes shake{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+.confetti{position:fixed;top:-14px;width:9px;height:14px;border-radius:3px;z-index:800;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.duck svg,.gift.shake{animation:none}}
