@@ -6,7 +6,6 @@ const ADMIN_TABS = ['students', 'room', 'bus', 'duty', 'fund', 'vote', 'homework
 async function openAdmin() {
     if (!userData || userData.role !== 'admin') return;
     document.getElementById('admin-panel').classList.remove('hidden');
-    history.pushState({ page: 'admin-panel' }, '', '#admin-panel');
     switchAdminMainTab('students');
 
     try {
@@ -40,9 +39,8 @@ async function openAdmin() {
 }
 
 function closeAdmin() {
-    document.getElementById('admin-panel').classList.add('hidden');
     stopBusScanner();
-    goToPage('landing-page');
+    location.href = '../';
 }
 
 function switchAdminMainTab(tab) {
@@ -213,13 +211,6 @@ function deleteRoomObj(i) {
     roomConfig.wall_objects.splice(i, 1);
     renderAdminMap();
     renderRoomObjList();
-}
-
-function closeSuccessModal() {
-    document.getElementById('success-modal').classList.add('hidden');
-    selectedSeat = null;
-    document.getElementById('display-seat').innerText = '--';
-    loadSeatData();
 }
 
 // ---------------- เวร ----------------
