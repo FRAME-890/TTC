@@ -10,29 +10,81 @@ const STORY_THEMES = {
 const FONT_HEAD = "'Mali','Prompt',sans-serif";
 const FONT_BODY = "'Prompt','Noto Sans Thai',sans-serif";
 
-// ตัดบรรทัดภาษาไทยตามคำ
+// ---------------- ตัดคำภาษาไทย ----------------
+// คำที่ไม่ควรค้างท้ายบรรทัด (ต้องไปกับคำถัดไป)
+const TH_GLUE_NEXT = new Set(['การ', 'ความ', 'ใน', 'ที่', 'ของ', 'และ', 'หรือ', 'กับ', 'จะ', 'ไม่', 'ให้', 'เป็น', 'คือ', 'แต่', 'เพราะ', 'ถึง', 'จาก', 'น่า', 'อย่าง', 'ทุก', 'ยัง', 'ก็', 'ได้']);
+// คำลงท้ายที่ไม่ควรขึ้นต้นบรรทัด (ต้องไปกับคำก่อนหน้า)
+const TH_GLUE_PREV = new Set(['ครับ', 'ค่ะ', 'คะ', 'คับ', 'นะ', 'จ้า', 'จ้ะ', 'จัง', 'ไหม', 'มั้ย', 'มั๊ย', 'หรอ', 'เหรอ', 'เลย', 'ด้วย', 'บ้าง', 'อ่ะ', 'อะ', 'นี้', 'นั้น', 'เอง']);
+
+// แบ่งข้อความเป็น "ก้อน" ที่ห้ามตัดกลาง ขึ้นบรรทัดใหม่ได้เฉพาะระหว่างก้อน
+function thaiUnits(text) {
+    const words = window.Intl && Intl.Segmenter
+        ? [...new Intl.Segmenter('th', { granularity: 'word' }).segment(text)].map(s => s.segment)
+        : text.split(/(\s+)/).filter(Boolean);
+    const units = [];
+    let glueNext = false;
+    words.forEach(w => {
+        const last = units.length - 1;
+        if (/^\s+$/.test(w)) { if (last >= 0) units[last] += w; else units.push(w); glueNext = false; return; }
+        const mark = /^(ๆ|ฯ|[.,!?…:;)\]}"'”’%]+)$/.test(w);
+        const opened = last >= 0 && /[(\[{“‘]$/.test(units[last]);
+        const short = last >= 0 && Array.from(units[last] + w).length <= 14;
+        const particle = TH_GLUE_PREV.has(w) && short && !/\s$/.test(units[last]);
+        if (last >= 0 && (mark || opened || particle || (glueNext && short))) units[last] += w;
+        else units.push(w);
+        glueNext = TH_GLUE_NEXT.has(w);
+    });
+    return units;
+}
+
+// ก้อนที่ยาวเกินบรรทัด (เช่น ตัวอักษรรัว ๆ) ตัดตามตัวอักษรโดยไม่แยกสระ/วรรณยุกต์
+function splitLong(ctx, unit, maxWidth) {
+    const chars = window.Intl && Intl.Segmenter
+        ? [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(unit)].map(s => s.segment)
+        : Array.from(unit);
+    const out = [''];
+    chars.forEach(c => {
+        const i = out.length - 1;
+        if (out[i] && ctx.measureText(out[i] + c).width > maxWidth) out.push(c);
+        else out[i] += c;
+    });
+    return out;
+}
+
+// จัดบรรทัดให้ยาวใกล้เคียงกัน ใช้จำนวนบรรทัดน้อยที่สุด และชอบตัดตรงที่เว้นวรรค
 function wrapText(ctx, text, maxWidth) {
-    const seg = window.Intl && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
+    const width = s => ctx.measureText(s.trim()).width;
     const lines = [];
     String(text).split('\n').forEach(paragraph => {
-        const words = seg ? [...seg.segment(paragraph)].map(s => s.segment) : paragraph.split(/(\s+)/);
-        let line = '';
-        words.forEach(word => {
-            if (ctx.measureText(line + word).width <= maxWidth) { line += word; return; }
-            if (line.trim()) lines.push(line.trimEnd());
-            line = word.trimStart();
-            while (ctx.measureText(line).width > maxWidth) { // คำยาวเกินบรรทัด
-                const chars = Array.from(line);
-                let n = chars.length - 1;
-                while (n > 1 && ctx.measureText(chars.slice(0, n).join('')).width > maxWidth) n--;
-                while (n > 1 && /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(chars[n])) n--; // ไม่แยกสระ/วรรณยุกต์
-                lines.push(chars.slice(0, n).join(''));
-                line = chars.slice(n).join('');
+        const units = thaiUnits(paragraph).flatMap(u => (width(u) > maxWidth ? splitLong(ctx, u, maxWidth) : [u]));
+        const n = units.length;
+        if (!n) { lines.push(''); return; }
+        const best = Array(n + 1).fill(null); // best[i] = วิธีจัดที่ดีที่สุดตั้งแต่ก้อนที่ i
+        best[n] = { count: 0, cost: 0, next: n };
+        for (let i = n - 1; i >= 0; i--) {
+            let line = '';
+            for (let j = i + 1; j <= n; j++) {
+                line += units[j - 1];
+                const w = width(line);
+                if (w > maxWidth && j > i + 1) break;
+                const slack = Math.max(0, maxWidth - w) / maxWidth;
+                const midPhrase = j < n && !/\s$/.test(units[j - 1]) ? 0.04 : 0;
+                const c = { count: best[j].count + 1, cost: best[j].cost + slack * slack + midPhrase, next: j };
+                if (!best[i] || c.count < best[i].count || (c.count === best[i].count && c.cost < best[i].cost)) best[i] = c;
             }
-        });
-        lines.push(line.trimEnd());
+        }
+        for (let i = 0; i < n; i = best[i].next) lines.push(units.slice(i, best[i].next).join('').trim());
     });
     return lines;
+}
+
+// ใช้กับข้อความบนหน้าเว็บ: ให้เบราว์เซอร์ตัดบรรทัดได้เฉพาะระหว่างก้อน
+function thaiHTML(text) {
+    return String(text).split('\n').map(p => thaiUnits(p).map(u => {
+        const word = u.trimEnd(), space = u.slice(word.length);
+        const cls = Array.from(word).length > 24 ? 'th-long' : 'th-unit';
+        return `<span class="${cls}">${esc(word)}</span>${space}<wbr>`;
+    }).join('')).join('<br>');
 }
 
 // เลือกขนาดตัวอักษรใหญ่ที่สุดที่ข้อความยังพอดีกับความสูงที่กำหนด
