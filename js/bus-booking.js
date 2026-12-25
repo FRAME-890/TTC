@@ -65,6 +65,7 @@ function isBusBookingOpen() {
 }
 
 function renderBusUI() {
+    if (!document.getElementById('bus-seat-map')) return; // หน้า /admin ไม่มีผังฝั่งนักเรียน
     document.getElementById('bus-floor1-btn').className = currentBusFloor === 1 ? 'on' : '';
     document.getElementById('bus-floor2-btn').className = currentBusFloor === 2 ? 'on' : '';
 
