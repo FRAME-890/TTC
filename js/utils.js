@@ -64,15 +64,14 @@ function closeCustomAlert() {
 }
 
 function showNav() {
-    const isAdmin = userData.role === 'admin';
-    document.getElementById('admin-trigger').classList.toggle('hidden', !isAdmin);
+    if (!document.getElementById('nav')) return; // หน้า /admin ไม่มีแถบบน
     document.getElementById('nav-name').innerText = userData.name || '-';
     document.getElementById('nav-id').innerText = 'ID: ' + userData.student_id;
     document.getElementById('nav-avatar').innerText = (userData.name || '?').trim().charAt(0);
     document.getElementById('nav').classList.remove('hidden');
 }
 
-const ALL_PAGES = ['login-page', 'landing-page', 'main-app', 'bus-page', 'duty-page', 'homework-page', 'fund-page', 'vote-page', 'admin-panel'];
+const ALL_PAGES = ['login-page', 'landing-page', 'main-app', 'bus-page', 'duty-page', 'homework-page', 'fund-page', 'vote-page', 'random-page', 'ask-page'];
 
 function goToPage(id, isBackNavigation) {
     ALL_PAGES.forEach(p => {
@@ -88,10 +87,10 @@ function goToPage(id, isBackNavigation) {
         _supabase.removeChannel(voteSubscription);
         voteSubscription = null;
     }
-    if (id !== 'bus-page' && id !== 'admin-panel' && typeof unsubscribeBusRealtime === 'function') {
+    if (id !== 'bus-page' && typeof unsubscribeBusRealtime === 'function') {
         unsubscribeBusRealtime();
     }
-    if (id !== 'admin-panel' && typeof stopBusScanner === 'function') stopBusScanner();
+    if (id !== 'random-page' && typeof stopRandom === 'function') stopRandom();
     window.scrollTo({ top: 0 });
 
     // บันทึกลงประวัติเบราว์เซอร์ เพื่อให้ปุ่มย้อนกลับของเครื่องใช้งานได้
