@@ -1,0 +1,275 @@
+// ==========================================================
+//  random.js — สุ่มเลขที่ (วงล้อ / เป็ดลอยน้ำ / กล่องสุ่ม)
+//  ผู้ชนะถูกสุ่มด้วย crypto ก่อน แล้วแอนิเมชันค่อยวิ่งไปหา
+// ==========================================================
+const rnd = {
+    source: 'names', style: 'wheel',
+    students: [], excluded: new Set(), picked: [],
+    busy: false, run: 0, angle: 0
+};
+const RND_COLORS = ['#cfe6fa', '#e1ddfa', '#cdf0e6', '#fdf3cf', '#ffd9e2', '#d2f0f3'];
+const el = id => document.getElementById(id);
+
+// จำนวนเต็มสุ่ม 0..n-1 แบบไม่เอนเอียง
+function randInt(n) {
+    const limit = Math.floor(0x100000000 / n) * n;
+    const buf = new Uint32Array(1);
+    do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+    return buf[0] % n;
+}
+function shuffled(list) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+}
+
+async function initRandom() {
+    setRandomStyle(rnd.style);
+    setRandomSource(rnd.source);
+    el('rnd-names').innerHTML = '<span class="text-xs muted">กำลังโหลดรายชื่อ...</span>';
+    const { data, error } = await _supabase.from('settings').select('*');
+    if (error) return showAlert('โหลดรายชื่อไม่สำเร็จ', dbErrorText(error), 'error');
+    rnd.students = (data || []).slice().sort((a, b) =>
+        String(a.student_id).localeCompare(String(b.student_id), 'th', { numeric: true }));
+    renderRandomNames();
+    renderRandomStage();
+}
+
+function setRandomSource(source) {
+    if (rnd.busy) return;
+    const changed = rnd.source !== source;
+    rnd.source = source;
+    el('rnd-src-names').className = source === 'names' ? 'on' : '';
+    el('rnd-src-count').className = source === 'count' ? 'on' : '';
+    el('rnd-names-box').classList.toggle('hidden', source !== 'names');
+    el('rnd-count-box').classList.toggle('hidden', source !== 'count');
+    if (changed) rnd.picked = [];
+    renderRandomStage();
+}
+
+function setRandomStyle(style) {
+    if (rnd.busy) return;
+    rnd.style = style;
+    ['wheel', 'duck', 'box'].forEach(s => { el(`rnd-style-${s}`).className = s === style ? 'on' : ''; });
+    renderRandomStage();
+}
+
+function renderRandomNames() {
+    el('rnd-names').innerHTML = rnd.students.length === 0
+        ? '<span class="text-xs muted">ยังไม่มีรายชื่อในระบบ</span>'
+        : rnd.students.map((s, i) => `<button class="name-chip ${rnd.excluded.has(String(s.student_id)) ? 'off' : ''}" onclick="toggleRandomName(${i})">
+            <b class="gold">${esc(s.student_id)}</b> ${esc(s.name)}</button>`).join('');
+}
+
+function toggleRandomName(i) {
+    if (rnd.busy) return;
+    const id = String(rnd.students[i].student_id);
+    rnd.excluded.has(id) ? rnd.excluded.delete(id) : rnd.excluded.add(id);
+    renderRandomNames();
+    renderRandomStage();
+}
+
+function randomAll() {
+    if (rnd.source === 'names') {
+        return rnd.students
+            .filter(s => !rnd.excluded.has(String(s.student_id)))
+            .map(s => ({ key: String(s.student_id), no: String(s.student_id), name: s.name || '' }));
+    }
+    const n = Math.min(Math.max(parseInt(el('rnd-count').value) || 30, 2), 200);
+    el('rnd-count').value = n;
+    return Array.from({ length: n }, (_, i) => ({ key: String(i + 1), no: String(i + 1), name: '' }));
+}
+
+function randomPool() {
+    const all = randomAll();
+    if (!el('rnd-norepeat').checked) return all;
+    const done = new Set(rnd.picked.map(p => p.key));
+    return all.filter(p => !done.has(p.key));
+}
+
+const shortLabel = p => (p.name ? p.name.split(/\s+/)[0] : p.no);
+
+function renderRandomStage() {
+    if (rnd.busy) return;
+    const pool = randomPool();
+    el('rnd-left').innerText = `เหลือให้สุ่ม ${pool.length} คน`;
+    el('rnd-history').innerHTML = rnd.picked.length === 0
+        ? '<span class="text-[11px] faint">ยังไม่มี</span>'
+        : rnd.picked.map((p, i) => `<span class="chip chip-gold">${i + 1}. ${esc(p.no)}${p.name ? ' ' + esc(shortLabel(p)) : ''}</span>`).join('');
+    el('rnd-go').disabled = pool.length === 0;
+    el('rnd-go').classList.toggle('hidden', rnd.style === 'box');
+
+    const stage = el('rnd-stage');
+    if (pool.length === 0) { stage.innerHTML = '<div class="empty">ไม่มีคนให้สุ่มแล้ว กด "เริ่มใหม่" หรือเลือกรายชื่อเพิ่ม</div>'; return; }
+
+    if (rnd.style === 'wheel') {
+        stage.innerHTML = '<div class="wheel-box"><div class="wheel-pin"></div><canvas id="rnd-wheel" width="840" height="840"></canvas></div>';
+        drawWheel(pool, rnd.angle);
+    } else if (rnd.style === 'duck') {
+        buildPond(shuffled(pool).slice(0, 8), pool.length);
+    } else {
+        const boxes = Math.min(pool.length, 12);
+        stage.innerHTML = `<p class="text-xs muted mb-4">แตะกล่องที่ชอบเพื่อเปิด</p><div class="gift-grid">${
+            Array.from({ length: boxes }, (_, i) => `<button class="gift" onclick="openGift(this)" aria-label="กล่องที่ ${i + 1}">🎁</button>`).join('')}</div>`;
+    }
+}
+
+// ---------------- วงล้อ ----------------
+function drawWheel(pool, angle) {
+    const canvas = el('rnd-wheel');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d'), c = 420, r = 400, step = Math.PI * 2 / pool.length;
+    ctx.clearRect(0, 0, 840, 840);
+    pool.forEach((p, i) => {
+        const from = angle + i * step;
+        ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, r, from, from + step); ctx.closePath();
+        // ช่องสุดท้ายไม่ให้สีชนกับช่องแรก
+        ctx.fillStyle = RND_COLORS[(i === pool.length - 1 && i % RND_COLORS.length === 0) ? 2 : i % RND_COLORS.length];
+        ctx.fill();
+        if (pool.length <= 100) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
+        const size = Math.max(10, Math.min(30, 2200 / pool.length / 2.2));
+        ctx.save();
+        ctx.translate(c, c); ctx.rotate(from + step / 2);
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#26435e';
+        ctx.font = `600 ${size}px Prompt, sans-serif`;
+        ctx.fillText(pool.length <= 24 ? shortLabel(p) : p.no, r - 22, 0, 250);
+        ctx.restore();
+    });
+    ctx.beginPath(); ctx.arc(c, c, r + 6, 0, Math.PI * 2); ctx.strokeStyle = '#9fcbf0'; ctx.lineWidth = 14; ctx.stroke();
+    ctx.beginPath(); ctx.arc(c, c, 62, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#34506b'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '700 34px Quicksand, sans-serif'; ctx.fillText('TTC', c, c);
+}
+
+function animate(duration, frame, done) {
+    const run = rnd.run, start = performance.now();
+    const tick = now => {
+        if (run !== rnd.run) return; // ถูกยกเลิก (ออกจากหน้า)
+        const t = Math.min(1, (now - start) / duration);
+        frame(t);
+        t < 1 ? requestAnimationFrame(tick) : done();
+    };
+    requestAnimationFrame(tick);
+}
+
+function spinWheel(pool) {
+    const step = Math.PI * 2 / pool.length, win = randInt(pool.length);
+    const from = rnd.angle % (Math.PI * 2);
+    const offset = (0.15 + randInt(700) / 1000) * step;
+    let to = -Math.PI / 2 - (win * step + offset); // ให้ช่องผู้ชนะอยู่ใต้หัวลูกศร (ด้านบน)
+    while (to < from + Math.PI * 12) to += Math.PI * 2;
+    animate(5000, t => { rnd.angle = from + (to - from) * (1 - Math.pow(1 - t, 4)); drawWheel(pool, rnd.angle); },
+        () => announce(pool[win]));
+}
+
+// ---------------- เป็ดลอยน้ำ ----------------
+const DUCK_SVG = color => `<svg viewBox="0 0 64 52" aria-hidden="true">
+    <path d="M6 28c4 4 9 4 14 2-1-3 0-6 3-8-5-4-5-13 1-17 7-5 18-2 19 7l11 2c2 1 1 4-2 5l-9 2c-1 2-2 3-4 4 9 3 9 19-8 22H20C9 46 4 38 6 28z" fill="${color}" stroke="#d99a1e" stroke-width="2"/>
+    <path d="M43 12l11 2c2 1 1 4-2 5l-9 1z" fill="#ff8c42"/><circle cx="34" cy="13" r="2.6" fill="#26435e"/>
+    <path d="M17 34c5 8 17 8 21 0-7 2-14 2-21 0z" fill="#f2b705" opacity=".6"/></svg>`;
+let pondDucks = [];
+
+function buildPond(racers, total) {
+    pondDucks = racers;
+    el('rnd-stage').innerHTML = `
+        <div class="pond"><div class="pond-finish"></div>${racers.map((p, i) => `
+            <div class="lane"><div class="duck" id="duck-${i}">${DUCK_SVG(i % 3 === 0 ? '#ffd43b' : i % 3 === 1 ? '#ffe66d' : '#ffc93c')}<span>${esc(shortLabel(p))}</span></div></div>`).join('')}
+        </div>
+        ${total > racers.length ? `<p class="text-[10px] muted mt-2">สุ่มเป็ดลงสนามครั้งละ ${racers.length} ตัว จาก ${total} คน</p>` : ''}`;
+}
+
+function raceDucks(pool) {
+    // เลือกผู้ชนะจากทุกคนก่อน แล้วค่อยเติมเป็ดตัวอื่นลงสนาม
+    const winner = pool[randInt(pool.length)];
+    const others = shuffled(pool.filter(p => p !== winner)).slice(0, 7);
+    const racers = shuffled([winner, ...others]);
+    buildPond(racers, pool.length);
+    const ducks = racers.map((_, i) => el(`duck-${i}`));
+    const track = el('rnd-stage').querySelector('.pond').clientWidth - 62;
+    const plan = racers.map(p => ({
+        end: p === winner ? 1 : 0.62 + randInt(30) / 100,
+        wave: 0.03 + randInt(50) / 1000, freq: 2 + randInt(4), phase: randInt(628) / 100
+    }));
+    animate(6500, t => {
+        ducks.forEach((d, i) => {
+            const p = plan[i];
+            const x = p.end * t + Math.sin(t * p.freq * Math.PI + p.phase) * p.wave * Math.sin(Math.PI * t);
+            d.style.transform = `translateX(${Math.max(0, Math.min(p.end, x)) * track}px)`;
+        });
+    }, () => {
+        ducks[racers.indexOf(winner)].classList.add('win');
+        announce(winner);
+    });
+}
+
+// ---------------- กล่องสุ่ม ----------------
+function openGift(box) {
+    if (rnd.busy) return;
+    const pool = randomPool();
+    if (!pool.length) return;
+    rnd.busy = true;
+    const run = rnd.run;
+    box.classList.add('shake');
+    setTimeout(() => {
+        if (run !== rnd.run) return;
+        const winner = pool[randInt(pool.length)];
+        box.classList.remove('shake');
+        box.classList.add('open');
+        box.innerHTML = `🎊<b>${esc(winner.no)}<br>${esc(winner.name ? shortLabel(winner) : '')}</b>`;
+        box.parentElement.querySelectorAll('.gift').forEach(g => { g.disabled = true; if (g !== box) g.classList.add('dim'); });
+        announce(winner);
+    }, 1100);
+}
+
+// ---------------- ผลลัพธ์ ----------------
+function startRandom() {
+    if (rnd.busy) return;
+    const pool = randomPool();
+    if (!pool.length) return;
+    if (rnd.style === 'box') return;
+    rnd.busy = true;
+    el('rnd-go').disabled = true;
+    rnd.style === 'wheel' ? spinWheel(pool) : raceDucks(pool);
+}
+
+function announce(winner) {
+    const run = rnd.run;
+    setTimeout(() => {
+        if (run !== rnd.run) return;
+        rnd.picked.push(winner);
+        el('rnd-win-no').innerText = winner.no;
+        el('rnd-win-name').innerText = winner.name;
+        el('rnd-modal').classList.remove('hidden');
+        throwConfetti();
+    }, 500);
+}
+
+function closeRandomResult() {
+    el('rnd-modal').classList.add('hidden');
+    rnd.busy = false;
+    renderRandomStage();
+}
+
+function throwConfetti() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (let i = 0; i < 70; i++) {
+        const c = document.createElement('i');
+        c.className = 'confetti';
+        c.style.cssText = `left:${Math.random() * 100}vw;background:${['#ff8fb1', '#ffd43b', '#6fb1ea', '#a996f0', '#5ccfa6'][i % 5]};animation-duration:${1.6 + Math.random() * 1.6}s;animation-delay:${Math.random() * .4}s`;
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 3800);
+    }
+}
+
+function resetRandom() {
+    if (rnd.busy) return;
+    rnd.picked = [];
+    renderRandomStage();
+}
+
+// เรียกเมื่อออกจากหน้าสุ่ม
+function stopRandom() {
+    rnd.run++;
+    rnd.busy = false;
+    el('rnd-modal').classList.add('hidden');
+}
