@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ตอบคำถาม · TTC</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%239fcbf0'/%3E%3Ctext x='50%25' y='64%25' font-family='Arial,sans-serif' font-weight='bold' font-size='38' fill='%2326435e' text-anchor='middle'%3ETTC%3C/text%3E%3C/svg%3E">
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=Prompt:wght@300;400;500;600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/utilities.css">
+    <link rel="stylesheet" href="../css/extra.css">
+</head>
+<body class="flex flex-col items-center p-2 overflow-x-hidden">
+    <div id="admin-login" class="login-card animate-pop mt-10 md:mt-16 mx-4">
+        <div class="mono mono-lg mx-auto mb-6"><i class="fa-solid fa-comments"></i></div>
+        <div class="eyebrow mb-2">Answer</div>
+        <h2 class="display text-2xl mb-1">หน้าตอบคำถาม</h2>
+        <div class="orn my-5"><i class="fa-solid fa-heart"></i></div>
+        <input type="password" id="admin-code" class="input input-c mb-4" style="padding:14px" placeholder="กรอกรหัสแอดมิน" autocomplete="off" inputmode="numeric">
+        <button id="admin-login-btn" class="btn btn-gold btn-lg btn-block">เข้าสู่หน้าตอบ</button>
+        <a href="../" class="btn btn-quiet mt-4">กลับหน้าหลัก</a>
+    </div>
+
+    <main id="answer-app" class="hidden page animate-pop">
+        <div class="page-head mt-4">
+            <a href="../" class="back"><i class="fa-solid fa-arrow-left"></i> กลับหน้าหลัก</a>
+            <h2>ตอบคำถาม</h2>
+            <div class="flex gap-2 flex-wrap">
+                <button onclick="copyAskLink()" class="btn btn-gold btn-sm"><i class="fa-solid fa-link"></i> คัดลอกลิงก์ถาม</button>
+                <button onclick="loadQuestions()" class="btn btn-ghost btn-sm"><i class="fa-solid fa-rotate"></i> รีเฟรช</button>
+                <button onclick="adminLogout()" class="btn btn-quiet btn-sm">ออก</button>
+            </div>
+        </div>
+
+        <section id="q-view">
+            <p class="text-xs muted mb-4">มีคำถาม <span id="q-count">0</span> ข้อ · แตะคำถามที่อยากตอบ</p>
+            <div id="q-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <section id="editor" class="hidden">
+            <button onclick="closeEditor()" class="btn btn-quiet mb-3"><i class="fa-solid fa-arrow-left"></i> เลือกคำถามอื่น</button>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                <div class="card card-pad space-y-4">
+                    <div id="editor-q" class="q-card on"></div>
+                    <div>
+                        <label class="label" for="ans-text">คำตอบ</label>
+                        <textarea id="ans-text" class="textarea" style="height:120px" maxlength="500" placeholder="พิมพ์คำตอบของคุณ..."></textarea>
+                    </div>
+                    <div>
+                        <label class="label">รูปภาพ (ไม่บังคับ · ใช้ในเครื่องเท่านั้น ไม่อัปโหลด)</label>
+                        <input type="file" id="ans-image" accept="image/*" class="hidden">
+                        <div class="flex gap-2">
+                            <button onclick="document.getElementById('ans-image').click()" class="btn btn-ghost flex-1"><i class="fa-solid fa-image"></i> เลือกรูป</button>
+                            <button id="ans-image-remove" class="btn btn-danger hidden">เอารูปออก</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="label">ธีมภาพ</label>
+                        <div class="seg" id="theme-seg">
+                            <button data-theme="pastel" class="on">พาสเทล</button>
+                            <button data-theme="night">คืนดาว</button>
+                            <button data-theme="peach">พีชหวาน</button>
+                        </div>
+                    </div>
+                    <button id="save-btn" class="btn btn-gold btn-lg btn-block"><i class="fa-solid fa-download"></i> บันทึกภาพ</button>
+                    <button id="share-btn" class="btn btn-ghost btn-block hidden"><i class="fa-solid fa-share-nodes"></i> แชร์ลงสตอรี่</button>
+                    <button id="del-btn" class="btn btn-quiet btn-block"><i class="fa-solid fa-trash-can"></i> ลบคำถามนี้</button>
+                </div>
+                <div>
+                    <canvas id="story" class="story-canvas" width="1080" height="1920" aria-label="ตัวอย่างภาพสตอรี่"></canvas>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="custom-alert-modal" class="overlay hidden z-[700] fade-t opacity-0">
+        <div class="modal text-center scale-95" style="transition:transform .3s">
+            <div id="alert-icon-box" class="alert-ico"><i id="alert-icon" class="fa-solid"></i></div>
+            <h3 id="alert-title" style="margin-bottom:8px">---</h3>
+            <p id="alert-message" class="text-xs muted leading-relaxed mb-6 px-2">---</p>
+            <div id="alert-action-buttons" class="w-full flex gap-3"></div>
+        </div>
+    </div>
+
+<script src="../js/config.js"></script>
+<script src="../js/utils.js"></script>
+<script src="../js/admin-gate.js"></script>
+<script src="../js/story.js"></script>
+<script src="../js/answer.js"></script>
+</body>
+</html>
