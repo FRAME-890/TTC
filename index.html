@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -11,9 +12,9 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/utilities.css">
+    <link rel="stylesheet" href="css/extra.css">
 </head>
 <body class="flex flex-col items-center p-2 overflow-x-hidden">
 
@@ -27,7 +28,6 @@
             </div>
         </div>
         <div class="flex items-center gap-3">
-            <button id="admin-trigger" onclick="openAdmin()" class="btn btn-ghost btn-sm hidden"><i class="fa-solid fa-crown"></i> แผงควบคุม</button>
             <div class="userpill">
                 <div id="nav-avatar" class="avatar">-</div>
                 <div class="leading-tight">
@@ -58,7 +58,7 @@
             <div class="orn mt-5"><i class="fa-solid fa-heart"></i></div>
             <p class="muted text-xs mt-4">เลือกบริการที่ต้องการใช้งาน</p>
         </div>
-        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-5">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-5">
             <div onclick="goToPage('main-app'); loadSeatData();" class="menu-card card">
                 <span class="no">01</span><div class="ring"><i class="fa-solid fa-chair"></i></div>
                 <h3>จองที่นั่งห้อง</h3><p>เลือกที่นั่งประจำของคุณ</p>
@@ -82,6 +82,14 @@
             <div onclick="goToPage('vote-page'); loadVoteData();" class="menu-card card">
                 <span class="no">06</span><div class="ring"><i class="fa-solid fa-square-poll-horizontal"></i></div>
                 <h3>ระบบโหวต</h3><p>ร่วมตัดสินใจกับเพื่อน ๆ</p>
+            </div>
+            <div onclick="goToPage('random-page'); initRandom();" class="menu-card card">
+                <span class="no">07</span><div class="ring"><i class="fa-solid fa-dice"></i></div>
+                <h3>สุ่มเลขที่</h3><p>วงล้อ เป็ดลอยน้ำ กล่องสุ่ม</p>
+            </div>
+            <div onclick="goToPage('ask-page')" class="menu-card card">
+                <span class="no">08</span><div class="ring"><i class="fa-solid fa-comments"></i></div>
+                <h3>ถามมาเราจะตอบ</h3><p>ถามแบบไม่บอกชื่อ</p>
             </div>
         </div>
     </div>
@@ -276,296 +284,79 @@
         </div>
     </div>
 
-    <!-- ===== ADMIN PANEL ===== -->
-    <div id="admin-panel" class="hidden fixed inset-0 z-[300] overflow-y-auto p-4 md:p-8" style="background:var(--bg)">
-        <div class="max-w-6xl mx-auto">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-5" style="border-bottom:1.5px dotted var(--line2)">
-                <div class="flex items-center gap-4">
-                    <div class="mono">TTC</div>
-                    <div>
-                        <div class="eyebrow">Administration</div>
-                        <h2 class="display text-2xl">ศูนย์ควบคุมผู้ดูแลระบบ</h2>
-                    </div>
+    <!-- ===== ASK ===== -->
+    <div id="ask-page" class="hidden page animate-pop" style="max-width:720px">
+        <div class="page-head">
+            <button onclick="goToPage('landing-page')" class="back"><i class="fa-solid fa-arrow-left"></i> กลับหน้าหลัก</button>
+            <h2>ถามมาเราจะตอบ</h2>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <a href="ask/" class="menu-card card">
+                <div class="ring"><i class="fa-solid fa-circle-question"></i></div>
+                <h3>คำถาม</h3><p>ส่งคำถามแบบไม่บอกชื่อ</p>
+            </a>
+            <a href="answer/" class="menu-card card">
+                <div class="ring" style="background:var(--lav)"><i class="fa-solid fa-reply"></i></div>
+                <h3>คำตอบ</h3><p>สำหรับแอดมินตอบคำถาม</p>
+            </a>
+        </div>
+    </div>
+
+    <!-- ===== RANDOM ===== -->
+    <div id="random-page" class="hidden page animate-pop">
+        <div class="page-head">
+            <button onclick="goToPage('landing-page')" class="back"><i class="fa-solid fa-arrow-left"></i> กลับหน้าหลัก</button>
+            <h2>สุ่มเลขที่</h2>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <div class="card card-pad space-y-4">
+                <div class="seg">
+                    <button id="rnd-src-names" onclick="setRandomSource('names')">รายชื่อนักเรียน</button>
+                    <button id="rnd-src-count" onclick="setRandomSource('count')">กำหนดจำนวนเอง</button>
                 </div>
-                <button onclick="closeAdmin()" class="back"><i class="fa-solid fa-arrow-left"></i> กลับหน้าหลัก</button>
-            </div>
-
-            <div class="flex flex-wrap gap-2 mb-7">
-                <button id="admtab-btn-students" onclick="switchAdminMainTab('students')" class="tab"><i class="fa-solid fa-user-graduate"></i> นักเรียน</button>
-                <button id="admtab-btn-room" onclick="switchAdminMainTab('room')" class="tab"><i class="fa-solid fa-chair"></i> ที่นั่งห้องเรียน</button>
-                <button id="admtab-btn-bus" onclick="switchAdminMainTab('bus')" class="tab"><i class="fa-solid fa-bus"></i> รถบัส</button>
-                <button id="admtab-btn-duty" onclick="switchAdminMainTab('duty')" class="tab"><i class="fa-solid fa-calendar-check"></i> เวร</button>
-                <button id="admtab-btn-fund" onclick="switchAdminMainTab('fund')" class="tab"><i class="fa-solid fa-wallet"></i> กองทุน</button>
-                <button id="admtab-btn-vote" onclick="switchAdminMainTab('vote')" class="tab"><i class="fa-solid fa-square-poll-horizontal"></i> โหวต</button>
-                <button id="admtab-btn-homework" onclick="switchAdminMainTab('homework')" class="tab"><i class="fa-solid fa-book-bookmark"></i> การบ้าน</button>
-            </div>
-
-            <!-- ===== STUDENTS ===== -->
-            <div id="admtab-students">
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-                    <div class="space-y-6">
-                        <div class="card card-pad">
-                            <div class="sect-title"><i class="fa-solid fa-user-plus"></i> เพิ่มนักเรียนใหม่</div>
-                            <div class="space-y-3">
-                                <div><label class="label">เลขประจำตัว</label><input id="stu-new-id" type="text" class="input" placeholder="เช่น 14599" autocomplete="off"></div>
-                                <div><label class="label">ชื่อ-นามสกุล</label><input id="stu-new-name" type="text" class="input" placeholder="เช่น สมชาย ใจดี" autocomplete="off"></div>
-                                <div>
-                                    <label class="label">สิทธิ์การใช้งาน</label>
-                                    <select id="stu-new-role" class="select">
-                                        <option value="student">นักเรียน</option>
-                                        <option value="admin">ผู้ดูแลระบบ (แอดมิน)</option>
-                                    </select>
-                                </div>
-                                <button onclick="addStudent()" class="btn btn-gold btn-block"><i class="fa-solid fa-plus"></i> เพิ่มนักเรียน</button>
-                            </div>
-                        </div>
-                        <div class="card card-pad">
-                            <div class="sect-title"><i class="fa-solid fa-file-import"></i> เพิ่มหลายคนพร้อมกัน</div>
-                            <p class="text-[11px] muted mb-3">วางรายชื่อทีละบรรทัด รูปแบบ <span class="gold">เลขประจำตัว ชื่อ-นามสกุล</span> (คั่นด้วยเว้นวรรค, จุลภาค หรือก๊อปจาก Excel ได้เลย)</p>
-                            <textarea id="stu-bulk" class="textarea" style="height:140px" placeholder="14601 สมหญิง รักเรียน&#10;14602 สมศักดิ์ ตั้งใจ&#10;14603, สมใจ ขยัน"></textarea>
-                            <button onclick="bulkAddStudents()" class="btn btn-ghost btn-block mt-3"><i class="fa-solid fa-users-gear"></i> นำเข้ารายชื่อ</button>
-                        </div>
-                    </div>
-                    <div class="lg:col-span-2 card card-pad">
-                        <div class="sect-title justify-between">
-                            <span><i class="fa-solid fa-address-book"></i> รายชื่อนักเรียนทั้งหมด</span>
-                            <span id="stu-count" class="chip chip-gold">0 คน</span>
-                        </div>
-                        <div class="relative mb-4">
-                            <input id="stu-search" type="text" class="input" style="padding-left:40px" placeholder="ค้นหาด้วยชื่อหรือเลขประจำตัว..." oninput="renderStudentList()">
-                            <i class="fa-solid fa-magnifying-glass absolute faint" style="left:15px;top:14px;font-size:13px"></i>
-                        </div>
-                        <div class="overflow-x-auto scroll" style="max-height:560px">
-                            <table class="tbl">
-                                <thead><tr><th>เลขประจำตัว</th><th>ชื่อ-นามสกุล</th><th>สิทธิ์</th><th class="r">จัดการ</th></tr></thead>
-                                <tbody id="stu-rows"></tbody>
-                            </table>
-                        </div>
-                    </div>
+                <div id="rnd-names-box">
+                    <p class="text-[11px] muted mb-2">แตะชื่อเพื่อเอาออก / ใส่กลับ</p>
+                    <div id="rnd-names" class="flex flex-wrap gap-2 scroll" style="max-height:220px"></div>
+                </div>
+                <div id="rnd-count-box" class="hidden">
+                    <label class="label" for="rnd-count">สุ่มเลขที่ 1 ถึง</label>
+                    <input id="rnd-count" type="number" min="2" max="200" value="30" class="input input-c" onchange="resetRandom()">
+                </div>
+                <label class="flex items-center gap-2 text-xs cursor-pointer">
+                    <input type="checkbox" id="rnd-norepeat" checked onchange="renderRandomStage()"> ไม่สุ่มซ้ำคนที่ออกไปแล้ว
+                </label>
+                <div class="flex justify-between items-center">
+                    <span id="rnd-left" class="chip chip-gold">---</span>
+                    <button onclick="resetRandom()" class="btn btn-quiet btn-sm"><i class="fa-solid fa-rotate-left"></i> เริ่มใหม่</button>
+                </div>
+                <div>
+                    <p class="label">ผลที่ออกแล้ว</p>
+                    <div id="rnd-history" class="flex flex-wrap gap-2 scroll" style="max-height:130px"></div>
                 </div>
             </div>
-
-            <!-- ===== ROOM ===== -->
-            <div id="admtab-room" class="hidden">
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="lg:col-span-2 space-y-6">
-                        <div class="card card-lg relative min-h-[400px] flex flex-col items-center overflow-hidden">
-                            <p class="text-[11px] muted mb-4 self-start"><i class="fa-solid fa-hand-pointer gold"></i> แตะที่ที่นั่งเพื่อบล็อก / ปลดบล็อก (สีแดง = ปิดไม่ให้จอง)</p>
-                            <div id="admin-wall-container" class="absolute inset-0 pointer-events-none"></div>
-                            <div class="stage"><span>หน้ากระดาน · Front</span></div>
-                            <div class="overflow-x-auto w-full pb-4 custom-scrollbar">
-                                <div id="admin-seat-map" class="grid gap-2 mx-auto min-w-fit px-2"></div>
-                            </div>
-                        </div>
-                        <div class="card card-pad">
-                            <div class="sect-title"><i class="fa-solid fa-chair"></i> รายชื่อผู้จองที่นั่งขณะนี้</div>
-                            <div class="overflow-x-auto scroll" style="max-height:260px">
-                                <table class="tbl">
-                                    <thead><tr><th>ที่นั่ง</th><th>รหัส</th><th>ชื่อ</th><th class="r">จัดการ</th></tr></thead>
-                                    <tbody id="admin-bookings-rows"></tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="space-y-6">
-                        <div class="card card-pad">
-                            <div class="sect-title"><i class="fa-solid fa-table-cells"></i> ขนาดผังที่นั่ง</div>
-                            <div class="grid grid-cols-2 gap-4">
-                                <div><label class="label">Rows (แถว)</label><input id="inp-rows" type="number" min="1" max="26" class="input input-c" onchange="resetLayout()"></div>
-                                <div><label class="label">Cols (หลัก)</label><input id="inp-cols" type="number" min="1" max="20" class="input input-c" onchange="resetLayout()"></div>
-                            </div>
-                        </div>
-                        <div class="card card-pad">
-                            <div class="sect-title"><i class="fa-solid fa-door-open"></i> หน้าต่าง / ประตู</div>
-                            <button onclick="openObjModal()" class="btn btn-ghost btn-block btn-sm">+ เพิ่มหน้าต่าง / ประตู</button>
-                            <div id="room-obj-list" class="mt-3"></div>
-                        </div>
-                        <button id="admin-save-btn" onclick="saveAndCloseAdmin()" class="btn btn-gold btn-lg btn-block">บันทึกโครงสร้างผังที่นั่ง</button>
-                    </div>
+            <div class="lg:col-span-2 card card-pad text-center">
+                <div class="seg mb-5">
+                    <button id="rnd-style-wheel" onclick="setRandomStyle('wheel')">🎡 วงล้อ</button>
+                    <button id="rnd-style-duck" onclick="setRandomStyle('duck')">🦆 เป็ดลอยน้ำ</button>
+                    <button id="rnd-style-box" onclick="setRandomStyle('box')">🎁 กล่องสุ่ม</button>
                 </div>
+                <div id="rnd-stage"></div>
+                <button id="rnd-go" onclick="startRandom()" class="btn btn-gold btn-lg btn-block mt-5">เริ่มสุ่ม!</button>
             </div>
+        </div>
+    </div>
 
-            <!-- ===== BUS ===== -->
-            <div id="admtab-bus" class="hidden">
-                <div class="seg max-w-xs mb-4">
-                    <button id="bus-adm-floor1-btn" onclick="switchBusAdminFloor(1)">ชั้นที่ 1</button>
-                    <button id="bus-adm-floor2-btn" onclick="switchBusAdminFloor(2)">ชั้นที่ 2</button>
-                </div>
-                <div class="flex flex-wrap gap-2 mb-5">
-                    <button id="bus-tabbtn-layout" onclick="switchBusAdminTab('layout')" class="tab"><i class="fa-solid fa-table-cells"></i> ผังที่นั่ง</button>
-                    <button id="bus-tabbtn-time" onclick="switchBusAdminTab('time')" class="tab"><i class="fa-solid fa-clock"></i> เวลาเปิดจอง</button>
-                    <button id="bus-tabbtn-bookings" onclick="switchBusAdminTab('bookings')" class="tab"><i class="fa-solid fa-list-check"></i> รายชื่อผู้จอง</button>
-                    <button id="bus-tabbtn-scan" onclick="switchBusAdminTab('scan')" class="tab"><i class="fa-solid fa-qrcode"></i> สแกนเช็คชื่อ</button>
-                </div>
-
-                <div id="bus-tab-layout">
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <div class="lg:col-span-2 card card-pad">
-                            <p class="text-[11px] muted mb-4">คลิกที่ช่องเพื่อแก้ไข: เปลี่ยนชื่อที่นั่ง / ทำเป็นทางเดิน / ตั้งเป็นที่นั่งคนขับ</p>
-                            <div class="overflow-x-auto pb-2 custom-scrollbar">
-                                <div class="relative mx-auto" style="width: fit-content;">
-                                    <div id="bus-admin-wall-container" class="absolute inset-0 pointer-events-none"></div>
-                                    <div id="bus-admin-seat-map" class="grid gap-2 mx-auto min-w-fit"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="space-y-4">
-                            <div class="card card-pad space-y-3">
-                                <div class="sect-title">ขนาดผังที่นั่ง</div>
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div><label class="label">แถว</label><input id="bus-inp-rows" type="number" min="1" max="26" class="input input-c" onchange="resetBusLayout()"></div>
-                                    <div><label class="label">คอลัมน์</label><input id="bus-inp-cols" type="number" min="1" max="12" class="input input-c" onchange="resetBusLayout()"></div>
-                                </div>
-                            </div>
-                            <div class="card card-pad space-y-3">
-                                <div class="sect-title">จุดสังเกต</div>
-                                <button onclick="openBusObjectModal()" class="btn btn-ghost btn-block btn-sm">+ เพิ่มจุดสังเกต</button>
-                                <p class="text-[10px] muted">คลิกที่แถบสีบนผังเพื่อลบจุดสังเกต</p>
-                            </div>
-                            <button id="bus-admin-save-btn" onclick="saveBusConfig()" class="btn btn-gold btn-lg btn-block">บันทึกผังที่นั่งรถบัส</button>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="bus-tab-time" class="hidden">
-                    <div class="card card-pad max-w-md space-y-4">
-                        <div class="sect-title"><i class="fa-solid fa-clock"></i> ตั้งเวลาเปิดให้จองที่นั่ง</div>
-                        <p class="text-xs muted">นักเรียนดูผังได้เสมอ แต่จะกดจองไม่ได้จนกว่าจะถึงเวลานี้ (ใช้ร่วมกันทั้งสองชั้น)</p>
-                        <input id="bus-open-time-input" type="datetime-local" class="input">
-                        <div class="grid grid-cols-2 gap-3">
-                            <button onclick="saveBusOpenTime()" class="btn btn-gold">บันทึกเวลา</button>
-                            <button onclick="openBusBookingNow()" class="btn btn-ghost">เปิดจองทันที</button>
-                        </div>
-                    </div>
-                </div>
-
-                <div id="bus-tab-bookings" class="hidden">
-                    <div class="card card-pad">
-                        <div class="sect-title"><i class="fa-solid fa-list-check"></i> นักเรียนที่จองที่นั่งรถบัส</div>
-                        <button onclick="openBusPrintModal()" class="btn btn-ghost btn-block mb-4"><i class="fa-solid fa-print"></i> พิมพ์ตั๋วทั้งหมด</button>
-                        <div id="bus-admin-bookings-list" class="scroll" style="max-height:500px"></div>
-                    </div>
-                </div>
-
-                <div id="bus-tab-scan" class="hidden">
-                    <div class="card card-pad max-w-md mx-auto text-center">
-                        <div class="sect-title justify-center"><i class="fa-solid fa-qrcode"></i> สแกน QR ตั๋วเพื่อเช็กชื่อขึ้นรถ</div>
-                        <div id="bus-qr-reader"></div>
-                        <div id="bus-scan-detail" class="hidden mt-4 p-4 inset text-left">
-                            <p class="label">ชื่อผู้โดยสาร</p>
-                            <p id="scan-name" class="display text-lg mb-3">--</p>
-                            <div class="grid grid-cols-2 gap-3 text-xs mb-4">
-                                <div><p class="muted">เลขประจำตัว</p><p id="scan-id" class="font-semibold">--</p></div>
-                                <div><p class="muted">ที่นั่ง</p><p id="scan-seat" class="font-semibold">--</p></div>
-                            </div>
-                            <label class="flex items-center gap-3 text-sm font-semibold mb-4 p-3 inset cursor-pointer">
-                                <input type="checkbox" id="scan-checkin-box" style="width:18px;height:18px"> ยืนยันขึ้นรถแล้ว
-                            </label>
-                            <button onclick="confirmBusCheckin()" class="btn btn-gold btn-block">บันทึกผล</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ===== DUTY ===== -->
-            <div id="admtab-duty" class="hidden">
-                <div class="card card-pad mb-6">
-                    <div class="sect-title"><i class="fa-solid fa-chart-pie"></i> สรุปผลการปฏิบัติเวรรายสัปดาห์</div>
-                    <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
-                        <div class="stat"><span class="eyebrow" style="font-size:9px;letter-spacing:.14em">ภาพรวม</span><b id="summary-weekly-percent">0%</b></div>
-                        <div class="stat"><span class="chip chip-gold">จันทร์</span><b id="summary-mon-count" style="font-size:18px">0 คน</b></div>
-                        <div class="stat"><span class="chip chip-gold">อังคาร</span><b id="summary-tue-count" style="font-size:18px">0 คน</b></div>
-                        <div class="stat"><span class="chip chip-gold">พุธ</span><b id="summary-wed-count" style="font-size:18px">0 คน</b></div>
-                        <div class="stat"><span class="chip chip-gold">พฤหัสฯ</span><b id="summary-thu-count" style="font-size:18px">0 คน</b></div>
-                        <div class="stat"><span class="chip chip-gold">ศุกร์</span><b id="summary-fri-count" style="font-size:18px">0 คน</b></div>
-                    </div>
-                </div>
-                <div class="card card-pad">
-                    <div class="sect-title justify-between">
-                        <span><i class="fa-solid fa-calendar-days"></i> จัดการระบบเวรประจำวัน</span>
-                        <span class="flex gap-2">
-                            <button onclick="resetDutyChecklistAdmin()" class="btn btn-ghost btn-sm">เริ่มสัปดาห์ใหม่ (ล้างผลเช็ก)</button>
-                            <button onclick="resetAllDutiesAdmin()" class="btn btn-danger btn-sm">ล้างรายชื่อเวรทั้งหมด</button>
-                        </span>
-                    </div>
-                    <div id="admin-duty-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 scroll" style="max-height:520px"></div>
-                </div>
-            </div>
-
-            <!-- ===== FUND ===== -->
-            <div id="admtab-fund" class="hidden">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-                    <div class="card card-pad space-y-4">
-                        <div class="sect-title"><i class="fa-solid fa-wallet"></i> เริ่มรอบเก็บเงินใหม่</div>
-                        <div><label class="label">หัวข้อเก็บเงินรอบนี้</label><input id="adm-fund-title" type="text" class="input" placeholder="ค่าบอร์ดนิทรรศการ ม.3"></div>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div><label class="label">จำนวนเงินต่อคน (บาท)</label><input id="adm-fund-amount" type="number" class="input input-c" placeholder="20"></div>
-                            <div><label class="label">เบอร์พร้อมเพย์</label><input id="adm-fund-pp" type="text" class="input input-c" placeholder="095xxxxxxx"></div>
-                        </div>
-                        <button onclick="saveFundConfig()" class="btn btn-gold btn-block">เริ่มรอบเก็บเงินใหม่</button>
-                        <p class="text-[10px] muted">การกดปุ่มนี้จะสร้างรอบใหม่ (รอบเดิมยังเก็บประวัติไว้) นักเรียนจะเห็นรอบล่าสุดเสมอ</p>
-                    </div>
-                    <div class="space-y-6">
-                        <div class="card card-pad space-y-3">
-                            <div class="sect-title"><i class="fa-solid fa-lock"></i> สถานะการเก็บเงินรอบปัจจุบัน</div>
-                            <div id="adm-fund-status" class="inset p-4 text-xs muted">---</div>
-                            <button id="adm-fund-toggle-btn" onclick="toggleFundClosedAdmin()" class="btn btn-danger btn-block">ปิดการเก็บเงินรอบนี้</button>
-                            <p class="text-[10px] muted">เมื่อปิด นักเรียนจะสแกนจ่ายไม่ได้ ยอดคงเหลือยังอยู่ครบและยกไปรวมกับรอบถัดไป</p>
-                        </div>
-                        <div class="card card-pad space-y-3">
-                            <div class="sect-title"><i class="fa-solid fa-money-bill-wave"></i> บันทึกรับ "เงินสด"</div>
-                            <input id="cash-student-id" type="text" placeholder="รหัสนักเรียน เช่น 14599" class="input" oninput="fetchStudentNameForCash(this.value)">
-                            <div id="cash-name-preview" class="dashed px-3 py-2 text-xs muted" style="min-height:36px">พิมพ์รหัสเพื่อค้นหาชื่อ...</div>
-                            <button onclick="addCashPaymentByAdmin()" class="btn btn-ghost btn-block">บันทึกรับเงินสด</button>
-                        </div>
-                        <div class="card card-pad space-y-3">
-                            <div class="sect-title"><i class="fa-solid fa-money-bill-transfer"></i> บันทึกรายจ่าย / ถอนเงิน</div>
-                            <input id="withdraw-title" type="text" placeholder="เหตุผล เช่น ซื้อกระดาษรายงาน" class="input">
-                            <input id="withdraw-amount" type="number" placeholder="จำนวนเงิน (บาท)" class="input input-c">
-                            <button onclick="addFundWithdrawalByAdmin()" class="btn btn-danger btn-block">บันทึกรายจ่าย</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ===== VOTE ===== -->
-            <div id="admtab-vote" class="hidden">
-                <div class="card card-pad">
-                    <div class="sect-title"><i class="fa-solid fa-square-poll-horizontal"></i> หัวข้อโหวตทั้งหมดในระบบ</div>
-                    <div id="admin-vote-list" class="scroll" style="max-height:520px"></div>
-                </div>
-            </div>
-
-            <!-- ===== HOMEWORK ===== -->
-            <div id="admtab-homework" class="hidden">
-                <div class="card card-pad">
-                    <div class="sect-title"><i class="fa-solid fa-book-bookmark"></i> รายการการบ้านในระบบ</div>
-                    <div id="admin-homework-list" class="scroll" style="max-height:520px"></div>
-                </div>
-            </div>
+    <div id="rnd-modal" class="overlay hidden z-[640]">
+        <div class="modal text-center">
+            <div class="alert-ico ai-success" style="font-size:32px">🎉</div>
+            <div class="eyebrow mb-2">คนที่ได้คือ</div>
+            <div id="rnd-win-no" class="big-seat" style="font-size:52px">--</div>
+            <p id="rnd-win-name" class="display text-lg mt-2"></p>
+            <button onclick="closeRandomResult()" class="btn btn-gold btn-block mt-5">ตกลง</button>
         </div>
     </div>
 
     <!-- ===== MODALS ===== -->
-    <div id="student-modal" class="overlay hidden z-[520]">
-        <div class="modal">
-            <h3>แก้ไขข้อมูลนักเรียน</h3>
-            <input type="hidden" id="stu-edit-orig">
-            <div class="space-y-4">
-                <div><label class="label">เลขประจำตัว</label><input id="stu-edit-id" type="text" class="input" disabled style="opacity:.6"></div>
-                <div><label class="label">ชื่อ-นามสกุล</label><input id="stu-edit-name" type="text" class="input"></div>
-                <div>
-                    <label class="label">สิทธิ์การใช้งาน</label>
-                    <select id="stu-edit-role" class="select"><option value="student">นักเรียน</option><option value="admin">ผู้ดูแลระบบ (แอดมิน)</option></select>
-                </div>
-                <div class="flex gap-3 pt-2">
-                    <button onclick="document.getElementById('student-modal').classList.add('hidden')" class="btn btn-quiet flex-1">ยกเลิก</button>
-                    <button onclick="saveStudentEdit()" class="btn btn-gold flex-1">บันทึก</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <div id="copy-report-modal" class="overlay hidden z-[650]">
         <div class="modal text-center">
             <div class="alert-ico ai-warning"><i class="fa-solid fa-copy"></i></div>
@@ -575,27 +366,6 @@
             <div class="grid grid-cols-2 gap-3 mt-5">
                 <button onclick="document.getElementById('copy-report-modal').classList.add('hidden')" class="btn btn-quiet">ปิดหน้าต่าง</button>
                 <button onclick="executeCopyText()" class="btn btn-gold">คัดลอกข้อความ</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="obj-modal" class="overlay hidden z-[500]">
-        <div class="modal">
-            <h3>เพิ่มหน้าต่าง / ประตู</h3>
-            <div class="space-y-5">
-                <div>
-                    <label class="label">ประเภท</label>
-                    <select id="obj-type" class="select"><option value="window">หน้าต่าง</option><option value="door">ประตู</option></select>
-                </div>
-                <div class="seg">
-                    <button id="side-left" onclick="tempSide='left'; updateSideUI()">ซ้าย</button>
-                    <button id="side-right" onclick="tempSide='right'; updateSideUI()">ขวา</button>
-                </div>
-                <div><label class="label">ตำแหน่งความสูง (0-90%)</label><input type="range" id="obj-pos" min="0" max="90" value="20"></div>
-                <div class="flex gap-3">
-                    <button onclick="document.getElementById('obj-modal').classList.add('hidden')" class="btn btn-quiet flex-1">ยกเลิก</button>
-                    <button onclick="confirmAddObj()" class="btn btn-gold flex-1">ตกลง</button>
-                </div>
             </div>
         </div>
     </div>
@@ -658,87 +428,15 @@
         </div>
     </div>
 
-    <div id="bus-print-modal" class="overlay hidden z-[550]">
-        <div class="modal">
-            <h3 style="margin-bottom:4px">ตั้งค่าก่อนพิมพ์ตั๋ว</h3>
-            <p id="bus-print-count-info" class="text-xs muted text-center mb-6">--</p>
-            <div class="space-y-4">
-                <div class="grid grid-cols-2 gap-4">
-                    <div><label class="label">จำนวนแถว</label><input id="bus-print-rows" type="number" min="1" max="10" value="5" class="input input-c" oninput="updateBusPrintPageEstimate()"></div>
-                    <div><label class="label">จำนวนคอลัมน์</label><input id="bus-print-cols" type="number" min="1" max="6" value="2" class="input input-c" oninput="updateBusPrintPageEstimate()"></div>
-                </div>
-                <div class="dashed p-3 text-center"><p id="bus-print-estimate" class="text-xs font-semibold gold">--</p></div>
-                <p class="text-[10px] muted text-center">ถ้าตั๋วเบี้ยวหรือล้นกระดาษตอนพิมพ์จริง ลองลดจำนวนแถวหรือคอลัมน์ลง</p>
-                <div class="flex gap-3 pt-2">
-                    <button onclick="document.getElementById('bus-print-modal').classList.add('hidden')" class="btn btn-quiet flex-1">ยกเลิก</button>
-                    <button onclick="printAllBusTickets()" class="btn btn-gold flex-1"><i class="fa-solid fa-print"></i> พิมพ์</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div id="bus-cell-modal" class="overlay hidden z-[500]">
-        <div class="modal">
-            <h3>แก้ไขช่องนี้</h3>
-            <input type="hidden" id="bus-cell-r"><input type="hidden" id="bus-cell-c">
-            <div class="space-y-4">
-                <div>
-                    <label class="label">ประเภท</label>
-                    <select id="bus-cell-type" class="select" onchange="document.getElementById('bus-cell-label-box').classList.toggle('hidden', this.value !== 'seat')">
-                        <option value="seat">ที่นั่ง</option>
-                        <option value="empty">ทางเดิน / ช่องว่าง</option>
-                        <option value="driver">ที่นั่งคนขับ</option>
-                        <option value="stairs">บันได</option>
-                    </select>
-                </div>
-                <div id="bus-cell-label-box"><label class="label">ชื่อที่นั่ง</label><input id="bus-cell-label" type="text" placeholder="เช่น 1A" class="input input-c"></div>
-                <div class="flex gap-3 pt-2">
-                    <button onclick="document.getElementById('bus-cell-modal').classList.add('hidden')" class="btn btn-quiet flex-1">ยกเลิก</button>
-                    <button onclick="saveBusCellEditor()" class="btn btn-gold flex-1">บันทึก</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div id="bus-obj-modal" class="overlay hidden z-[500]">
-        <div class="modal">
-            <h3>เพิ่มจุดสังเกต</h3>
-            <div class="space-y-5">
-                <div>
-                    <label class="label">ประเภท</label>
-                    <select id="bus-obj-type" class="select" onchange="toggleBusObjFields()">
-                        <option value="window">หน้าต่าง (ติดผนัง)</option>
-                        <option value="door">ประตู (ติดผนัง)</option>
-                        <option value="tv">ทีวี (วางได้ทุกจุด)</option>
-                    </select>
-                </div>
-                <div id="bus-obj-wall-fields" class="space-y-5">
-                    <div><label class="label">ด้าน</label><select id="bus-obj-side" class="select"><option value="left">ซ้าย</option><option value="right">ขวา</option></select></div>
-                    <div><label class="label">ตำแหน่งความสูง (0-90%)</label><input type="range" id="bus-obj-pos" min="0" max="90" value="20"></div>
-                </div>
-                <div id="bus-obj-tv-fields" class="hidden space-y-5">
-                    <div><label class="label">บน-ล่าง (0-100%)</label><input type="range" id="bus-obj-tv-top" min="0" max="100" value="10"></div>
-                    <div><label class="label">ซ้าย-ขวา (0-100%)</label><input type="range" id="bus-obj-tv-left" min="0" max="100" value="50"></div>
-                </div>
-                <div class="flex gap-3">
-                    <button onclick="document.getElementById('bus-obj-modal').classList.add('hidden')" class="btn btn-quiet flex-1">ยกเลิก</button>
-                    <button onclick="confirmAddBusObject()" class="btn btn-gold flex-1">ตกลง</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
 <script src="js/config.js"></script>
 <script src="js/utils.js"></script>
 <script src="js/auth.js"></script>
-<script src="js/students.js"></script>
-<script src="js/admin.js"></script>
 <script src="js/seat-booking.js"></script>
 <script src="js/homework.js"></script>
 <script src="js/duty.js"></script>
 <script src="js/fund.js"></script>
 <script src="js/vote.js"></script>
 <script src="js/bus-booking.js"></script>
-<script src="js/bus-admin.js"></script>
+<script src="js/random.js"></script>
 </body>
 </html>
