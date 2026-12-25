@@ -20,7 +20,8 @@ async function loadVoteData() {
         }
 
         renderPollsList();
-        if (!document.getElementById('admtab-vote').classList.contains('hidden')) renderAdminVoteList();
+        const admTab = document.getElementById('admtab-vote');
+        if (admTab && !admTab.classList.contains('hidden')) renderAdminVoteList();
         subscribeVoteRealtime();
     } catch (err) { console.error(err); }
 }
@@ -34,6 +35,7 @@ function subscribeVoteRealtime() {
 
 function renderPollsList() {
     const box = document.getElementById('polls-list-container');
+    if (!box) return;
     if (activePolls.length === 0) {
         box.innerHTML = `<div class="empty">ยังไม่มีหัวข้อเปิดโหวตในขณะนี้</div>`;
         return;
