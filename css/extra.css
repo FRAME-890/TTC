@@ -13,7 +13,9 @@ a.menu-card{display:block;text-decoration:none;color:inherit}
 .ask-body textarea{height:150px;font-size:15px}
 .q-card{display:block;width:100%;text-align:left;padding:16px 18px;border-radius:20px;background:#fff;
   border:1.5px solid var(--line);box-shadow:var(--shadow);transition:.2s;font-size:13px;line-height:1.7;
-  white-space:pre-wrap;overflow-wrap:anywhere}
+  white-space:pre-wrap;word-break:normal;overflow-wrap:break-word;min-width:0;text-wrap:pretty}
+.th-unit{white-space:nowrap}
+.th-long{overflow-wrap:anywhere}
 .q-card:hover{transform:translateY(-2px);border-color:var(--goldlo)}
 .q-card.on{border-color:var(--gold);box-shadow:0 0 0 3px var(--goldlo)}
 .story-canvas{width:100%;max-width:300px;height:auto;aspect-ratio:9/16;border-radius:22px;box-shadow:0 24px 48px -24px rgba(38,67,94,.55);display:block;margin:0 auto}
@@ -50,3 +52,4 @@ a.menu-card{display:block;text-decoration:none;color:inherit}
 .confetti{position:fixed;top:-14px;width:9px;height:14px;border-radius:3px;z-index:800;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 @media (prefers-reduced-motion:reduce){.duck svg,.gift.shake{animation:none}}
+#rnd-modal{z-index:640}
