@@ -121,3 +121,10 @@ function cancelMySeat() {
         showAlert('สำเร็จ', 'ยกเลิกที่นั่งแล้ว คุณเลือกที่นั่งใหม่ได้เลย', 'success');
     });
 }
+
+function closeSuccessModal() {
+    document.getElementById('success-modal').classList.add('hidden');
+    selectedSeat = null;
+    document.getElementById('display-seat').innerText = '--';
+    loadSeatData();
+}
