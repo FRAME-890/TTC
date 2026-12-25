@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ถามมาเราจะตอบ · TTC</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%239fcbf0'/%3E%3Ctext x='50%25' y='64%25' font-family='Arial,sans-serif' font-weight='bold' font-size='38' fill='%2326435e' text-anchor='middle'%3ETTC%3C/text%3E%3C/svg%3E">
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;500;600;700&family=Prompt:wght@300;400;500;600&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/utilities.css">
+    <link rel="stylesheet" href="../css/extra.css">
+</head>
+<body class="flex flex-col items-center p-2 overflow-x-hidden">
+    <main class="ask-wrap animate-pop px-2">
+        <div class="card ask-box">
+            <div class="ask-head">
+                <div class="mono mono-lg mx-auto mb-3">TTC</div>
+                <h1 class="display text-2xl">ถามมาเราจะตอบ</h1>
+                <p class="text-xs muted mt-1">ส่งคำถามแบบไม่บอกชื่อ 🤫</p>
+            </div>
+            <div class="ask-body">
+                <textarea id="ask-input" class="textarea" maxlength="300" placeholder="อยากถามอะไร พิมพ์ได้เลย..." aria-label="คำถาม"></textarea>
+                <p class="text-[10px] faint mt-1 mb-4" style="text-align:right"><span id="ask-count">0</span>/300</p>
+                <button id="ask-send" class="btn btn-gold btn-lg btn-block"><i class="fa-solid fa-paper-plane"></i> ส่งคำถาม</button>
+            </div>
+        </div>
+        <a href="../" class="btn btn-quiet mt-4">กลับหน้าหลัก</a>
+    </main>
+
+    <div id="custom-alert-modal" class="overlay hidden z-[700] fade-t opacity-0">
+        <div class="modal text-center scale-95" style="transition:transform .3s">
+            <div id="alert-icon-box" class="alert-ico"><i id="alert-icon" class="fa-solid"></i></div>
+            <h3 id="alert-title" style="margin-bottom:8px">---</h3>
+            <p id="alert-message" class="text-xs muted leading-relaxed mb-6 px-2">---</p>
+            <div id="alert-action-buttons" class="w-full flex gap-3"></div>
+        </div>
+    </div>
+
+<script src="../js/config.js"></script>
+<script src="../js/utils.js"></script>
+<script src="../js/ask.js"></script>
+</body>
+</html>
