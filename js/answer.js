@@ -30,7 +30,7 @@ function renderQuestions() {
     $('q-list').innerHTML = questions.length === 0
         ? '<div class="empty">ยังไม่มีคำถามเข้ามา ลองส่งลิงก์ให้เพื่อนดูสิ</div>'
         : questions.map(q => `
-            <button class="q-card" onclick="openEditor(${Number(q.id)})">${esc(q.question)}
+            <button class="q-card" lang="th" onclick="openEditor(${Number(q.id)})">${thaiHTML(q.question)}
 <span class="text-[10px] muted">${new Date(q.created_at).toLocaleString('th-TH')}${saved.has(q.id) ? ' · ✅ บันทึกภาพแล้ว' : ''}</span></button>`).join('');
 }
 
@@ -41,7 +41,7 @@ function openEditor(id) {
     $('ans-text').value = '';
     $('ans-image').value = '';
     $('ans-image-remove').classList.add('hidden');
-    $('editor-q').innerText = current.question;
+    $('editor-q').innerHTML = thaiHTML(current.question);
     $('q-view').classList.add('hidden');
     $('editor').classList.remove('hidden');
     window.scrollTo({ top: 0 });
