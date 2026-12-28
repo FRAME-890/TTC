@@ -4,33 +4,21 @@
 const isDoneStatus = v => v === 'ทำเวร' || v === true;
 
 async function loadDutyData() {
-    const [duties, regs, checks] = await Promise.all([
+    const [duties, regs] = await Promise.all([
         _supabase.from('duties').select('*').order('id'),
         _supabase.from('duty_registrations').select('*'),
-        _supabase.from('duty_checklist').select('*')
+        loadDutyHistory()
     ]);
     dutiesConfig = duties.data || [];
     dutyRegistrations = regs.data || [];
-    doneChecklistData = checks.data || [];
 
     renderDutyInterface();
     renderDutySummaryForStudents();
 }
 
-// ผลเช็กล่าสุดของแต่ละคน (กันข้อมูลซ้ำที่สะสมจากเวอร์ชันเก่า)
-function latestChecklistByStudent() {
-    const map = new Map();
-    doneChecklistData.forEach(c => {
-        const key = String(c.student_id);
-        const prev = map.get(key);
-        if (!prev || new Date(c.created_at) >= new Date(prev.created_at)) map.set(key, c);
-    });
-    return map;
-}
-
+// สรุปเฉพาะสัปดาห์ปัจจุบัน (doneChecklistData มาจาก loadDutyHistory)
 function computeDutyStats() {
-    const latest = [...latestChecklistByStudent().values()];
-    const done = latest.filter(c => isDoneStatus(c.is_done));
+    const done = doneChecklistData.filter(c => c.status === 'ทำเวร');
     const perDay = { mon: 0, tue: 0, wed: 0, thu: 0, fri: 0 };
     done.forEach(c => {
         const k = String(c.day_name_en || '').toLowerCase().substring(0, 3);
@@ -50,6 +38,7 @@ function renderDutySummaryForStudents() {
         if (el) el.innerText = stats.perDay[d] + ' คน';
     });
     percentEl.innerText = stats.percent + '%';
+    document.getElementById('duty-week-label').innerText = weekLabel(ymd(new Date()));
 }
 
 function renderDutyInterface() {
@@ -108,7 +97,10 @@ function renderDutyInterface() {
                 <div class="text-[10px] muted mb-4 mt-3 tracking-widest">สมาชิก (${workers.length}/${Number(day.max_slots)})</div>
                 <div class="custom-scrollbar" style="max-height:160px">${list}</div>
             </div>
-            <div class="mt-5">${btn}</div>`;
+            <div class="mt-5 space-y-2">
+                <button onclick="copyDutyList('${addDays(mondayOf(ymd(new Date())), (DUTY_DAYS.indexOf(dayEn) + 6) % 7)}')" class="btn btn-ghost btn-block btn-sm"><i class="fa-solid fa-copy"></i> คัดลอกรายชื่อ</button>
+                ${btn}
+            </div>`;
         grid.appendChild(card);
     });
 }
@@ -141,8 +133,10 @@ function renderDutyChecklist(targetDayEn) {
     container.innerHTML = '';
     const teammates = dutyRegistrations.filter(r => r.day_name_en.toLowerCase() === targetDayEn.toLowerCase());
 
+    const saved = historyOf(ymd(new Date()));
     teammates.forEach(tm => {
-        if (localChecklistState[tm.student_id] === undefined) localChecklistState[tm.student_id] = true;
+        const old = saved.get(String(tm.student_id));
+        localChecklistState[tm.student_id] = !old || old.status === 'ทำเวร' ? true : (old.status === 'ลา' ? 'leave' : false);
         const item = document.createElement('div');
         item.className = 'inset p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
         item.innerHTML = `
@@ -169,27 +163,17 @@ async function submitDutyReport() {
     if (!myReg) return;
 
     const teammates = dutyRegistrations.filter(r => r.day_name_en.toLowerCase() === myReg.day_name_en.toLowerCase());
-    const now = new Date().toISOString();
-    const lines = [], rows = [];
+    const today = ymd(new Date());
+    const statusOf = m => {
+        const s = localChecklistState[m.id];
+        return s === false ? 'ไม่ทำเวร' : (s === 'leave' ? 'ลา' : 'ทำเวร');
+    };
+    const members = teammates.map(t => ({ id: t.student_id, name: t.student_name }));
+    if (!await saveDutyStatus(today, members, statusOf)) return;
 
-    teammates.forEach((tm, idx) => {
-        const s = localChecklistState[tm.student_id];
-        const status = s === false ? 'ไม่ทำเวร' : (s === 'leave' ? 'ลา' : 'ทำเวร');
-        lines.push(`${idx + 1}.${tm.student_name} ${status}`);
-        rows.push({ student_id: tm.student_id, student_name: tm.student_name, day_name_en: myReg.day_name_en, is_done: status, created_at: now });
-    });
-
-    // ลบผลเก่าของคนกลุ่มนี้ก่อน เพื่อให้กดบันทึกซ้ำได้โดยตัวเลขไม่เบิ้ล
-    await _supabase.from('duty_checklist').delete().in('student_id', teammates.map(t => t.student_id));
-    const { error } = await _supabase.from('duty_checklist').insert(rows);
-    if (error) {
-        console.error('duty_checklist insert error:', error);
-        return showAlert('ข้อผิดพลาด', dbErrorText(error), 'error');
-    }
-
-    document.getElementById('report-text-output').value = lines.join('\n');
-    document.getElementById('copy-report-modal').classList.remove('hidden');
     await loadDutyData();
+    document.getElementById('report-text-output').value = dutyReportText(today);
+    document.getElementById('copy-report-modal').classList.remove('hidden');
 }
 
 function executeCopyText() {
