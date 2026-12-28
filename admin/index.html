@@ -14,6 +14,7 @@
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/utilities.css">
+    <link rel="stylesheet" href="../css/extra.css">
 </head>
 <body class="flex flex-col items-center p-2 overflow-x-hidden">
 
@@ -52,6 +53,7 @@
                 <button id="admtab-btn-fund" onclick="switchAdminMainTab('fund')" class="tab"><i class="fa-solid fa-wallet"></i> กองทุน</button>
                 <button id="admtab-btn-vote" onclick="switchAdminMainTab('vote')" class="tab"><i class="fa-solid fa-square-poll-horizontal"></i> โหวต</button>
                 <button id="admtab-btn-homework" onclick="switchAdminMainTab('homework')" class="tab"><i class="fa-solid fa-book-bookmark"></i> การบ้าน</button>
+                <button id="admtab-btn-random" onclick="switchAdminMainTab('random')" class="tab"><i class="fa-solid fa-dice"></i> ระบบสุ่ม</button>
             </div>
 
             <!-- ===== STUDENTS ===== -->
@@ -297,6 +299,18 @@
                     <div id="admin-homework-list" class="scroll" style="max-height:520px"></div>
                 </div>
             </div>
+
+            <div id="admtab-random" class="hidden">
+                <div class="card card-pad space-y-4">
+                    <div class="sect-title"><i class="fa-solid fa-lock"></i> ล็อกผลสุ่ม</div>
+                    <p class="text-xs muted">แตะชื่อเพื่อล็อก แตะอีกครั้งเพื่อปลด บันทึกทันที ถ้าล็อกหลายคน ระบบจะสุ่มเฉพาะในกลุ่มที่ล็อก</p>
+                    <div class="flex justify-between items-center gap-3">
+                        <span id="adm-lock-status" class="chip chip-gold">---</span>
+                        <button onclick="clearRandomLock()" class="btn btn-quiet btn-sm"><i class="fa-solid fa-lock-open"></i> ปลดล็อกทั้งหมด</button>
+                    </div>
+                    <div id="adm-lock-names" class="flex flex-wrap gap-2 scroll" style="max-height:420px"></div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -457,6 +471,7 @@
 <script src="../js/vote.js"></script>
 <script src="../js/bus-booking.js"></script>
 <script src="../js/bus-admin.js"></script>
+<script src="../js/random-admin.js"></script>
 <script src="../js/admin-page.js"></script>
 </body>
 </html>
