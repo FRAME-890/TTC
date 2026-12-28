@@ -25,18 +25,23 @@ a.menu-card{display:block;text-decoration:none;color:inherit}
 .name-chip.off{opacity:.4;text-decoration:line-through;border-style:dashed}
 .wheel-box{position:relative;width:100%;max-width:420px;margin:0 auto}
 .wheel-box canvas{width:100%;height:auto;display:block}
+.wheel-hub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:17%;aspect-ratio:1/1;border-radius:50%;cursor:pointer;transition:box-shadow .15s}
+.wheel-hub:hover,.wheel-hub:focus-visible{box-shadow:0 0 0 5px rgba(111,177,234,.45)}
+.wheel-hub:active{background:rgba(111,177,234,.3)}
+.name-chip.lock{background:#ffd43b;border-color:#d99a1e;font-weight:600}
 .wheel-pin{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;z-index:2;
   border-left:15px solid transparent;border-right:15px solid transparent;border-top:30px solid #e86a8a;
   filter:drop-shadow(0 4px 4px rgba(38,67,94,.3))}
-.pond{position:relative;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#bfe6f7,#8fcdee);padding:10px 0}
-.lane{position:relative;height:62px;border-bottom:2px dashed rgba(255,255,255,.55)}
-.lane:last-child{border-bottom:0}
+.pond{position:relative;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#bfe6f7,#8fcdee)}
 .pond-finish{position:absolute;top:0;bottom:0;right:26px;width:12px;
   background:repeating-conic-gradient(#26435e 0 25%,#fff 0 50%) 0 0/12px 12px;opacity:.55}
-.duck{position:absolute;left:0;top:4px;width:56px;text-align:center;will-change:transform}
-.duck svg{display:block;width:46px;height:38px;margin:0 auto;animation:bob .9s ease-in-out infinite}
-.duck span{display:block;font-size:9px;font-weight:600;color:var(--ink);white-space:nowrap;line-height:1.2;
-  background:rgba(255,255,255,.85);border-radius:9px;padding:0 6px;width:max-content;max-width:90px;overflow:hidden;text-overflow:ellipsis;margin:0 auto}
+.duck{position:absolute;left:0;width:96px;display:flex;align-items:center;justify-content:flex-end;gap:2px;will-change:transform}
+.duck svg{flex:none;width:34px;height:28px;animation:bob .9s ease-in-out infinite;animation-delay:var(--d)}
+.duck span{font-size:9px;font-weight:600;color:var(--ink);white-space:nowrap;line-height:11px;
+  background:rgba(255,255,255,.85);border-radius:9px;padding:0 5px;max-width:60px;overflow:hidden;text-overflow:ellipsis}
+.pond.crowd .duck:not(.win) span{visibility:hidden}
+.duck.win{z-index:3}
+.duck.win span{background:#ffd43b;font-size:12px;line-height:18px}
 .duck.win svg{filter:drop-shadow(0 0 8px #ffd43b)}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(3px) rotate(4deg)}}
 .gift-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px}
