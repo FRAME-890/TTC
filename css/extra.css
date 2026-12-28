@@ -39,9 +39,7 @@ a.menu-card{display:block;text-decoration:none;color:inherit}
 .duck svg{flex:none;width:34px;height:28px;animation:bob .9s ease-in-out infinite;animation-delay:var(--d)}
 .duck span{font-size:9px;font-weight:600;color:var(--ink);white-space:nowrap;line-height:11px;
   background:rgba(255,255,255,.85);border-radius:9px;padding:0 5px;max-width:60px;overflow:hidden;text-overflow:ellipsis}
-.pond.crowd .duck:not(.win) span{visibility:hidden}
-.pond.spread{transition:height .9s ease}
-.pond.spread .duck{transition:top .9s cubic-bezier(.3,1.4,.5,1)}
+.duck.front{z-index:2}
 .duck.win{z-index:3}
 .duck.win span{background:#ffd43b;font-size:12px;line-height:18px}
 .duck.win svg{filter:drop-shadow(0 0 8px #ffd43b)}
