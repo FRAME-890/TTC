@@ -201,6 +201,14 @@ function raceDucks(winner) {
     const ducks = racers.map((_, i) => el(`duck-${i}`));
     const track = el('rnd-stage').querySelector('.pond').clientWidth - 112;
     ducks.forEach(d => { d.classList.remove('win'); d.style.transform = ''; });
+    // กดสุ่มแล้วคลายฝูง ให้ตัวที่ซ้อนอยู่ด้านหลังโผล่ออกมา
+    const pond = el('rnd-stage').querySelector('.pond');
+    const now = Math.min(46, Math.max(3, 560 / racers.length));
+    const gap = Math.max(now, Math.min(20, 1200 / racers.length));
+    pond.classList.add('spread');
+    pond.classList.toggle('crowd', gap < 10);
+    pond.style.height = `${Math.ceil(gap * (racers.length - 1)) + 48}px`;
+    ducks.forEach((d, i) => { d.style.top = `${8 + i * gap}px`; });
     // มีแค่ผู้ชนะที่ end = 1 (ถึงเส้นชัย) ตัวอื่นหยุดก่อนเส้น
     const plan = racers.map(p => ({
         end: p.key === winner.key ? 1 : 0.5 + randInt(36) / 100,
