@@ -185,40 +185,40 @@ const DUCK_SVG = color => `<svg viewBox="0 0 64 52" aria-hidden="true">
     <path d="M17 34c5 8 17 8 21 0-7 2-14 2-21 0z" fill="#f2b705" opacity=".6"/></svg>`;
 let pondDucks = [];
 
-// เป็ดทุกตัวลงสระพร้อมกัน จัดความสูงแถวตามจำนวนคน
+// เห็นหน้าสระสูงสุด 10 ตัว (เลนละตัว) ที่เหลือหลบอยู่หลังขอบซ้าย รอปล่อยตอนกดสุ่ม
+const DUCK_LANES = 10, DUCK_HIDE = -120;
+
 function buildPond(racers) {
     pondDucks = racers;
-    const row = Math.min(46, Math.max(3, 560 / racers.length));
+    const lanes = Math.min(DUCK_LANES, racers.length), waiting = racers.length - lanes;
     el('rnd-stage').innerHTML = `
-        <div class="pond ${row < 10 ? 'crowd' : ''}" style="height:${Math.ceil(row * (racers.length - 1)) + 48}px"><div class="pond-finish"></div>${racers.map((p, i) => `
-            <div class="duck" id="duck-${i}" style="top:${8 + i * row}px;--d:-${(i * 7 % 9) / 10}s"><span>${esc(shortLabel(p))}</span>${DUCK_SVG(['#ffd43b', '#ffe66d', '#ffc93c'][i % 3])}</div>`).join('')}
+        <div class="pond" style="height:${lanes * 46 + 16}px"><div class="pond-finish"></div>${racers.map((p, i) => `
+            <div class="duck ${i < lanes ? 'front' : ''}" id="duck-${i}" style="top:${10 + (i % lanes) * 46}px;--d:-${(i * 7 % 9) / 10}s;${i < lanes ? '' : `transform:translateX(${DUCK_HIDE}px)`}"><span>${esc(shortLabel(p))}</span>${DUCK_SVG(['#ffd43b', '#ffe66d', '#ffc93c'][i % 3])}</div>`).join('')}
         </div>
-        <p class="text-[11px] muted mt-2">เป็ดลงแข่ง ${racers.length} ตัว</p>`;
+        <p class="text-[11px] muted mt-2">เป็ดลงแข่ง ${racers.length} ตัว${waiting ? ` (หลบรออยู่อีก ${waiting} ตัว)` : ''}</p>`;
 }
 
 function raceDucks(winner) {
     const racers = pondDucks;
+    const lanes = Math.min(DUCK_LANES, racers.length);
     const ducks = racers.map((_, i) => el(`duck-${i}`));
     const track = el('rnd-stage').querySelector('.pond').clientWidth - 112;
-    ducks.forEach(d => { d.classList.remove('win'); d.style.transform = ''; });
-    // กดสุ่มแล้วคลายฝูง ให้ตัวที่ซ้อนอยู่ด้านหลังโผล่ออกมา
-    const pond = el('rnd-stage').querySelector('.pond');
-    const now = Math.min(46, Math.max(3, 560 / racers.length));
-    const gap = Math.max(now, Math.min(20, 1200 / racers.length));
-    pond.classList.add('spread');
-    pond.classList.toggle('crowd', gap < 10);
-    pond.style.height = `${Math.ceil(gap * (racers.length - 1)) + 48}px`;
-    ducks.forEach((d, i) => { d.style.top = `${8 + i * gap}px`; });
+    ducks.forEach(d => d.classList.remove('win'));
     // มีแค่ผู้ชนะที่ end = 1 (ถึงเส้นชัย) ตัวอื่นหยุดก่อนเส้น
-    const plan = racers.map(p => ({
-        end: p.key === winner.key ? 1 : 0.5 + randInt(36) / 100,
-        wave: 0.03 + randInt(60) / 1000, freq: 2 + randInt(4), phase: randInt(628) / 100
+    const plan = racers.map((p, i) => ({
+        start: i < lanes ? 0 : DUCK_HIDE,
+        delay: i < lanes ? 0 : (3 + randInt(30)) / 100, // ทยอยปล่อยตัวที่หลบอยู่
+        end: p.key === winner.key ? 1 : 0.45 + randInt(42) / 100,
+        wave: 0.06 + randInt(100) / 1000, freq: 2 + randInt(4), phase: randInt(628) / 100
     }));
-    animate(7000, t => {
+    animate(8000, t => {
         ducks.forEach((d, i) => {
             const p = plan[i];
-            const x = p.end * t + Math.sin(t * p.freq * Math.PI + p.phase) * p.wave * Math.sin(Math.PI * t);
-            d.style.transform = `translateX(${Math.max(0, Math.min(p.end, x)) * track}px)`;
+            const u = Math.max(0, (t - p.delay) / (1 - p.delay));
+            const goal = p.end * track;
+            // คลื่นเร่ง-ผ่อน ทำให้เป็ดแซงกันไปมา และหายไปตอนจบ
+            const x = p.start + (goal - p.start) * u + Math.sin(u * p.freq * Math.PI + p.phase) * p.wave * track * Math.sin(Math.PI * u);
+            d.style.transform = `translateX(${Math.max(p.start, Math.min(goal, x))}px)`;
         });
     }, () => {
         ducks[racers.findIndex(p => p.key === winner.key)].classList.add('win');
