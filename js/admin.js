@@ -1,7 +1,7 @@
 // ==========================================================
 //  admin.js — แผงควบคุมผู้ดูแลระบบ
 // ==========================================================
-const ADMIN_TABS = ['students', 'room', 'bus', 'duty', 'fund', 'vote', 'homework'];
+const ADMIN_TABS = ['students', 'room', 'bus', 'duty', 'fund', 'vote', 'homework', 'random'];
 
 async function openAdmin() {
     if (!userData || userData.role !== 'admin') return;
@@ -52,6 +52,7 @@ function switchAdminMainTab(tab) {
     if (tab === 'bus') switchBusAdminTab('layout');
     else stopBusScanner(); // ปิดกล้องเมื่อออกจากแท็บรถบัส
 
+    if (tab === 'random') loadRandomLock();
     if (tab === 'vote') loadVoteData().then(renderAdminVoteList);
     if (tab === 'room') { renderAdminMap(); renderRoomObjList(); }
 }
