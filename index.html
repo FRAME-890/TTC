@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="th">
 <head>
@@ -29,11 +28,12 @@
         </div>
         <div class="flex items-center gap-3">
             <div class="userpill">
-                <div id="nav-avatar" class="avatar">-</div>
-                <div class="leading-tight">
+                <button type="button" id="nav-avatar" class="avatar" onclick="pickAvatar()" aria-label="เปลี่ยนรูปโปรไฟล์">-</button>
+                <input type="file" id="avatar-file" accept="image/*" class="hidden" onchange="saveAvatar(this)">
+                <button type="button" id="nav-info" class="pill-info leading-tight" onclick="openAdminFromPill()">
                     <div id="nav-name" class="text-xs font-semibold">---</div>
                     <div id="nav-id" class="text-[10px] muted">ID: ---</div>
-                </div>
+                </button>
             </div>
             <button onclick="logout()" class="btn btn-quiet btn-sm" title="ออกจากระบบ"><i class="fa-solid fa-arrow-right-from-bracket"></i><span class="hidden md:inline">ออกจากระบบ</span></button>
         </div>
@@ -58,7 +58,7 @@
             <div class="orn mt-5"><i class="fa-solid fa-heart"></i></div>
             <p class="muted text-xs mt-4">เลือกบริการที่ต้องการใช้งาน</p>
         </div>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-5">
+        <div class="menu-grid grid grid-cols-2 gap-4 md:gap-5">
             <div onclick="goToPage('main-app'); loadSeatData();" class="menu-card card">
                 <span class="no">01</span><div class="ring"><i class="fa-solid fa-chair"></i></div>
                 <h3>จองที่นั่งห้อง</h3><p>เลือกที่นั่งประจำของคุณ</p>
@@ -428,6 +428,7 @@
 
 <script src="js/config.js"></script>
 <script src="js/utils.js"></script>
+<script src="js/profile.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/seat-booking.js"></script>
 <script src="js/homework.js"></script>
