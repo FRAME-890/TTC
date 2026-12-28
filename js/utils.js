@@ -67,7 +67,7 @@ function showNav() {
     if (!document.getElementById('nav')) return; // หน้า /admin ไม่มีแถบบน
     document.getElementById('nav-name').innerText = userData.name || '-';
     document.getElementById('nav-id').innerText = 'ID: ' + userData.student_id;
-    document.getElementById('nav-avatar').innerText = (userData.name || '?').trim().charAt(0);
+    showProfile();
     document.getElementById('nav').classList.remove('hidden');
 }
 
