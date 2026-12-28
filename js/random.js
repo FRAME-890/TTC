@@ -1,6 +1,7 @@
 // ==========================================================
 //  random.js — สุ่มเลขที่ (วงล้อ / เป็ดลอยน้ำ / กล่องสุ่ม)
-//  ผู้ชนะถูกสุ่มด้วย crypto ก่อน แล้วแอนิเมชันค่อยวิ่งไปหา
+//  เลือกผู้ชนะก่อน (ตามที่แอดมินล็อกไว้ ถ้าไม่มีจึงสุ่มด้วย crypto)
+//  แล้วแอนิเมชันค่อยวิ่งไปหา
 // ==========================================================
 const rnd = {
     source: 'names', style: 'wheel',
@@ -21,6 +22,19 @@ function shuffled(list) {
     const a = list.slice();
     for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
+}
+
+// คนที่แอดมินล็อกไว้ได้ก่อน / ไม่มีล็อก (หรือคนที่ล็อกไม่อยู่ในกอง) จะสุ่มปกติ
+// อ่านใหม่ทุกครั้งที่สุ่ม แอดมินเปลี่ยนแล้วมีผลทันที
+async function pickWinner(pool) {
+    let locked = [];
+    try {
+        const { data } = await _supabase.from('random_lock').select('student_ids').eq('id', 1).maybeSingle();
+        locked = ((data && data.student_ids) || []).map(String);
+    } catch (e) { /* อ่านไม่ได้ให้สุ่มปกติ */ }
+    const hit = pool.filter(p => locked.includes(p.key));
+    const from = hit.length ? hit : pool;
+    return from[randInt(from.length)];
 }
 
 async function initRandom() {
@@ -105,12 +119,12 @@ function renderRandomStage() {
     if (pool.length === 0) { stage.innerHTML = '<div class="empty">ไม่มีคนให้สุ่มแล้ว กด "เริ่มใหม่" หรือเลือกรายชื่อเพิ่ม</div>'; return; }
 
     if (rnd.style === 'wheel') {
-        stage.innerHTML = '<div class="wheel-box"><div class="wheel-pin"></div><canvas id="rnd-wheel" width="840" height="840"></canvas></div>';
+        stage.innerHTML = '<div class="wheel-box"><div class="wheel-pin"></div><canvas id="rnd-wheel" width="840" height="840"></canvas><button type="button" class="wheel-hub" onclick="startRandom()" aria-label="หมุนวงล้อ"></button></div>';
         drawWheel(pool, rnd.angle);
     } else if (rnd.style === 'duck') {
-        buildPond(shuffled(pool).slice(0, 8), pool.length);
+        buildPond(shuffled(pool));
     } else {
-        const boxes = Math.min(pool.length, 12);
+        const boxes = Math.min(pool.length, 18);
         stage.innerHTML = `<p class="text-xs muted mb-4">แตะกล่องที่ชอบเพื่อเปิด</p><div class="gift-grid">${
             Array.from({ length: boxes }, (_, i) => `<button class="gift" onclick="openGift(this)" aria-label="กล่องที่ ${i + 1}">🎁</button>`).join('')}</div>`;
     }
@@ -154,8 +168,8 @@ function animate(duration, frame, done) {
     requestAnimationFrame(tick);
 }
 
-function spinWheel(pool) {
-    const step = Math.PI * 2 / pool.length, win = randInt(pool.length);
+function spinWheel(pool, winner) {
+    const step = Math.PI * 2 / pool.length, win = pool.indexOf(winner);
     const from = rnd.angle % (Math.PI * 2);
     const offset = (0.15 + randInt(700) / 1000) * step;
     let to = -Math.PI / 2 - (win * step + offset); // ให้ช่องผู้ชนะอยู่ใต้หัวลูกศร (ด้านบน)
@@ -171,35 +185,35 @@ const DUCK_SVG = color => `<svg viewBox="0 0 64 52" aria-hidden="true">
     <path d="M17 34c5 8 17 8 21 0-7 2-14 2-21 0z" fill="#f2b705" opacity=".6"/></svg>`;
 let pondDucks = [];
 
-function buildPond(racers, total) {
+// เป็ดทุกตัวลงสระพร้อมกัน จัดความสูงแถวตามจำนวนคน
+function buildPond(racers) {
     pondDucks = racers;
+    const row = Math.min(46, Math.max(3, 560 / racers.length));
     el('rnd-stage').innerHTML = `
-        <div class="pond"><div class="pond-finish"></div>${racers.map((p, i) => `
-            <div class="lane"><div class="duck" id="duck-${i}">${DUCK_SVG(i % 3 === 0 ? '#ffd43b' : i % 3 === 1 ? '#ffe66d' : '#ffc93c')}<span>${esc(shortLabel(p))}</span></div></div>`).join('')}
+        <div class="pond ${row < 10 ? 'crowd' : ''}" style="height:${Math.ceil(row * (racers.length - 1)) + 48}px"><div class="pond-finish"></div>${racers.map((p, i) => `
+            <div class="duck" id="duck-${i}" style="top:${8 + i * row}px;--d:-${(i * 7 % 9) / 10}s"><span>${esc(shortLabel(p))}</span>${DUCK_SVG(['#ffd43b', '#ffe66d', '#ffc93c'][i % 3])}</div>`).join('')}
         </div>
-        ${total > racers.length ? `<p class="text-[10px] muted mt-2">สุ่มเป็ดลงสนามครั้งละ ${racers.length} ตัว จาก ${total} คน</p>` : ''}`;
+        <p class="text-[11px] muted mt-2">เป็ดลงแข่ง ${racers.length} ตัว</p>`;
 }
 
-function raceDucks(pool) {
-    // เลือกผู้ชนะจากทุกคนก่อน แล้วค่อยเติมเป็ดตัวอื่นลงสนาม
-    const winner = pool[randInt(pool.length)];
-    const others = shuffled(pool.filter(p => p !== winner)).slice(0, 7);
-    const racers = shuffled([winner, ...others]);
-    buildPond(racers, pool.length);
+function raceDucks(winner) {
+    const racers = pondDucks;
     const ducks = racers.map((_, i) => el(`duck-${i}`));
-    const track = el('rnd-stage').querySelector('.pond').clientWidth - 62;
+    const track = el('rnd-stage').querySelector('.pond').clientWidth - 112;
+    ducks.forEach(d => { d.classList.remove('win'); d.style.transform = ''; });
+    // มีแค่ผู้ชนะที่ end = 1 (ถึงเส้นชัย) ตัวอื่นหยุดก่อนเส้น
     const plan = racers.map(p => ({
-        end: p === winner ? 1 : 0.62 + randInt(30) / 100,
-        wave: 0.03 + randInt(50) / 1000, freq: 2 + randInt(4), phase: randInt(628) / 100
+        end: p.key === winner.key ? 1 : 0.5 + randInt(36) / 100,
+        wave: 0.03 + randInt(60) / 1000, freq: 2 + randInt(4), phase: randInt(628) / 100
     }));
-    animate(6500, t => {
+    animate(7000, t => {
         ducks.forEach((d, i) => {
             const p = plan[i];
             const x = p.end * t + Math.sin(t * p.freq * Math.PI + p.phase) * p.wave * Math.sin(Math.PI * t);
             d.style.transform = `translateX(${Math.max(0, Math.min(p.end, x)) * track}px)`;
         });
     }, () => {
-        ducks[racers.indexOf(winner)].classList.add('win');
+        ducks[racers.findIndex(p => p.key === winner.key)].classList.add('win');
         announce(winner);
     });
 }
@@ -212,9 +226,10 @@ function openGift(box) {
     rnd.busy = true;
     const run = rnd.run;
     box.classList.add('shake');
-    setTimeout(() => {
+    const picking = pickWinner(pool);
+    setTimeout(async () => {
+        const winner = await picking;
         if (run !== rnd.run) return;
-        const winner = pool[randInt(pool.length)];
         box.classList.remove('shake');
         box.classList.add('open');
         box.innerHTML = `🎊<b>${esc(winner.no)}<br>${esc(winner.name ? shortLabel(winner) : '')}</b>`;
@@ -224,14 +239,16 @@ function openGift(box) {
 }
 
 // ---------------- ผลลัพธ์ ----------------
-function startRandom() {
+async function startRandom() {
     if (rnd.busy) return;
     const pool = randomPool();
     if (!pool.length) return;
     if (rnd.style === 'box') return;
     rnd.busy = true;
     el('rnd-go').disabled = true;
-    rnd.style === 'wheel' ? spinWheel(pool) : raceDucks(pool);
+    const run = rnd.run, winner = await pickWinner(pool);
+    if (run !== rnd.run) return;
+    rnd.style === 'wheel' ? spinWheel(pool, winner) : raceDucks(winner);
 }
 
 function announce(winner) {
