@@ -83,19 +83,16 @@ async function loadAdminDashboardData() {
         bookedSeats = fullBookingsData.map(b => b.seat_number);
         renderAdminBookingsTable();
 
-        const [duties, regs, checks, hws] = await Promise.all([
+        const [duties, regs, hws] = await Promise.all([
             _supabase.from('duties').select('*').order('id'),
             _supabase.from('duty_registrations').select('*'),
-            _supabase.from('duty_checklist').select('*'),
             _supabase.from('homework').select('*').order('deadline', { ascending: true })
         ]);
         dutiesConfig = duties.data || [];
         dutyRegistrations = regs.data || [];
-        doneChecklistData = checks.data || [];
         homeworkList = hws.data || [];
 
-        renderAdminDutyList();
-        calculateWeeklyReportDashboard();
+        await refreshAdminDuty();
         renderAdminHomeworkList();
     } catch (err) { console.error('Admin dashboard load error:', err); }
 }
@@ -217,14 +214,14 @@ function deleteRoomObj(i) {
 // ---------------- เวร ----------------
 function renderAdminDutyList() {
     const box = document.getElementById('admin-duty-list');
-    const latest = latestChecklistByStudent();
+    const latest = new Map(doneChecklistData.map(r => [String(r.student_id), r]));
     if (dutiesConfig.length === 0) { box.innerHTML = '<div class="empty" style="grid-column:1/-1">ยังไม่มีข้อมูลวันเวรในตาราง duties</div>'; return; }
 
     box.innerHTML = dutiesConfig.map(day => {
         const workers = dutyRegistrations.filter(r => r.day_name_en.toLowerCase() === day.day_name_en.toLowerCase());
         const list = workers.length === 0 ? '<p class="faint text-[11px] italic mt-2">ยังไม่มีผู้ลงทะเบียน</p>' : workers.map(w => {
             const log = latest.get(String(w.student_id));
-            const done = log && (log.is_done === 'ทำเวร' || log.is_done === true);
+            const done = log && log.status === 'ทำเวร';
             return `
                 <div class="member mt-2">
                     <span class="flex items-center gap-2">
@@ -247,7 +244,6 @@ function renderAdminDutyList() {
 
 function removeDutyAdmin(studentId) {
     showAlert('ยืนยัน', 'เอารายชื่อนักเรียนคนนี้ออกจากเวรใช่หรือไม่?', 'confirm', async () => {
-        await _supabase.from('duty_checklist').delete().eq('student_id', studentId);
         const { error } = await _supabase.from('duty_registrations').delete().eq('student_id', studentId);
         if (error) return showAlert('ข้อผิดพลาด', dbErrorText(error), 'error');
         showAlert('สำเร็จ', 'ลบรายชื่อออกจากตารางเวรแล้ว', 'success');
@@ -256,22 +252,11 @@ function removeDutyAdmin(studentId) {
 }
 
 function resetAllDutiesAdmin() {
-    showAlert('ล้างรายชื่อเวรทั้งหมด', 'ลบสมาชิกเวรประจำวันและผลเช็กทั้งหมดออกถาวร ใช่หรือไม่?', 'confirm', async () => {
-        await _supabase.from('duty_checklist').delete().neq('student_id', '0');
+    showAlert('ล้างรายชื่อเวรทั้งหมด', 'ลบรายชื่อสมาชิกเวรทั้งหมด (ประวัติและสถิติยังอยู่) ใช่หรือไม่?', 'confirm', async () => {
         const { error } = await _supabase.from('duty_registrations').delete().neq('student_id', '0');
         if (error) return showAlert('ข้อผิดพลาด', dbErrorText(error), 'error');
         localChecklistState = {};
         showAlert('สำเร็จ', 'ล้างตารางเวรทั้งหมดเรียบร้อย', 'success');
-        await loadAdminDashboardData();
-    });
-}
-
-function resetDutyChecklistAdmin() {
-    showAlert('เริ่มสัปดาห์ใหม่', 'ล้างเฉพาะผลการเช็กชื่อเวร (รายชื่อสมาชิกแต่ละวันยังอยู่) เพื่อเริ่มนับสัปดาห์ใหม่?', 'confirm', async () => {
-        const { error } = await _supabase.from('duty_checklist').delete().neq('student_id', '0');
-        if (error) return showAlert('ข้อผิดพลาด', dbErrorText(error), 'error');
-        localChecklistState = {};
-        showAlert('สำเร็จ', 'ล้างผลเช็กชื่อเรียบร้อย พร้อมเริ่มสัปดาห์ใหม่', 'success');
         await loadAdminDashboardData();
     });
 }
