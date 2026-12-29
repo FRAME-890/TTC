@@ -75,3 +75,13 @@ button.avatar::after{content:"\f303";font-family:"Font Awesome 6 Free";font-weig
 .pill-info.admin #nav-id::after{content:" · แอดมิน ›";color:var(--goldhi);font-weight:600}
 .gift{position:relative}
 .gift-no{position:absolute;top:6px;left:10px;font-size:13px;font-weight:700;color:var(--goldhi)}
+
+/* ปฏิทิน */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:13px}
+.cal-grid button{aspect-ratio:1/1;max-height:64px;width:100%;border-radius:12px;border:1.5px solid var(--line);background:#fff;position:relative}
+.cal-grid button.off{color:#d6456a;background:#ffeef3}
+.cal-grid button.has{background:#fff3c4}
+.cal-grid button.has.off{background:#ffd9e2}
+.cal-grid button.today{font-weight:700;border-color:var(--goldhi)}
+.cal-grid button.pick{box-shadow:0 0 0 3px rgba(111,177,234,.5)}
+.cal-grid em{position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2px;border-radius:50%;background:var(--goldhi)}
