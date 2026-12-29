@@ -68,8 +68,10 @@ a.menu-card{display:block;text-decoration:none;color:inherit}
 
 /* ---------- โปรไฟล์ ---------- */
 button.avatar{position:relative;width:38px;height:38px;cursor:pointer;background-size:cover;background-position:center}
-button.avatar::after{content:"\f030";font-family:"Font Awesome 6 Free";font-weight:900;font-size:8px;position:absolute;right:-3px;bottom:-3px;
+button.avatar::after{content:"\f303";font-family:"Font Awesome 6 Free";font-weight:900;font-size:8px;position:absolute;right:-3px;bottom:-3px;
   width:16px;height:16px;border-radius:50%;background:#fff;border:1px solid var(--line2);color:var(--goldhi);display:flex;align-items:center;justify-content:center}
 .pill-info{text-align:left;background:none;border:0;padding:0}
 .pill-info.admin{cursor:pointer}
 .pill-info.admin #nav-id::after{content:" · แอดมิน ›";color:var(--goldhi);font-weight:600}
+.gift{position:relative}
+.gift-no{position:absolute;top:6px;left:10px;font-size:13px;font-weight:700;color:var(--goldhi)}
