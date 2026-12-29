@@ -7,7 +7,7 @@ const DUTY_STATUS = [['ทำเวร', 'ทำแล้ว', 'p-ok'], ['ไม
 function renderAdminDutyCheck() {
     const $ = id => document.getElementById(id);
     $('adm-duty-date').value = adminDutyDate;
-    $('adm-duty-title').innerText = `${thaiDate(adminDutyDate)} · ${weekLabel(adminDutyDate)}`;
+    $('adm-duty-title').innerText = `${thaiDate(adminDutyDate)} · ${weekLabel(adminDutyDate)}${holidayName(adminDutyDate) ? ` · วันหยุด: ${holidayName(adminDutyDate)}` : ''}`;
     $('adm-duty-thisweek').innerText = weekLabel(ymd(new Date()));
 
     const monday = mondayOf(adminDutyDate);
@@ -53,7 +53,7 @@ function setAdminDutyDate(date) {
 }
 
 async function refreshAdminDuty() {
-    await loadDutyHistory();
+    await Promise.all([loadDutyHistory(), loadCalendar()]);
     renderAdminDutyCheck();
     renderAdminDutyList();
     calculateWeeklyReportDashboard();
