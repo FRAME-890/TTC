@@ -240,18 +240,23 @@
                     <div class="sect-title"><i class="fa-solid fa-list-check"></i> เช็กชื่อเวร</div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div><label class="label" for="adm-duty-date">วันที่ต้องการเช็ก</label><input id="adm-duty-date" type="date" class="input" onchange="setAdminDutyDate(this.value)"></div>
-                        <div><label class="label" for="adm-duty-week1">วันแรกของสัปดาห์ที่ 1</label><input id="adm-duty-week1" type="date" class="input" onchange="saveDutyWeek1(this.value)"></div>
-                    </div>
+                        </div>
                     <div id="adm-duty-days" class="flex flex-wrap gap-2"></div>
                     <p id="adm-duty-title" class="text-xs font-semibold"></p>
                     <div id="adm-duty-members" class="space-y-3"></div>
                     <div class="flex flex-wrap gap-2">
                         <button onclick="markAllDuty()" class="btn btn-gold btn-sm">คนที่เหลือทำแล้วทั้งหมด</button>
                         <button onclick="copyDutyList(adminDutyDate)" class="btn btn-ghost btn-sm"><i class="fa-solid fa-copy"></i> คัดลอกรายชื่อ</button>
+                        <button onclick="toggleDutyStats()" class="btn btn-ghost btn-sm"><i class="fa-solid fa-chart-column"></i> สรุปสถิติ</button>
                     </div>
                 </div>
-                <div class="card card-pad mb-6">
-                    <div class="sect-title"><i class="fa-solid fa-chart-column"></i> สถิติสะสม (จำนวนครั้ง)</div>
+                <div id="adm-stats-card" class="card card-pad mb-6 hidden">
+                    <div class="sect-title"><i class="fa-solid fa-chart-column"></i> สรุปสถิติ (จำนวนครั้ง)</div>
+                    <div class="flex flex-wrap gap-2 mb-3">
+                        <button id="adm-stats-week" onclick="setStatsMode('week')" class="tab">รายสัปดาห์</button>
+                        <button id="adm-stats-month" onclick="setStatsMode('month')" class="tab">รายเดือน</button>
+                    </div>
+                    <p id="adm-stats-title" class="text-xs muted mb-3"></p>
                     <div class="scroll" style="max-height:360px">
                         <table class="tbl"><thead><tr><th>ชื่อ</th><th>ทำ</th><th>ไม่ทำ</th><th>ลา</th></tr></thead><tbody id="adm-duty-stats"></tbody></table>
                     </div>
