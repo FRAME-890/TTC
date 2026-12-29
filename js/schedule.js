@@ -58,7 +58,8 @@ mountSystem({
     userHTML: '<div id="class-now" class="inset p-4 text-center"></div><div id="class-table" class="space-y-3"></div>',
     adminHTML: `<div class="grid grid-cols-2 md:grid-cols-3 gap-3">
         <select id="cl-day" class="input">${['จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์'].map((n, i) => `<option value="${i + 1}">${n}</option>`).join('')}</select>
-        <input id="cl-start" type="time" class="input" aria-label="เวลาเริ่ม"><input id="cl-end" type="time" class="input" aria-label="เวลาเลิก">
+        
+        <label class="text-xs font-semibold">เวลาเริ่ม<input id="cl-start" type="time" class="input mt-2"></label><label class="text-xs font-semibold">เวลาเลิก<input id="cl-end" type="time" class="input mt-2"></label>
         <input id="cl-subject" class="input" placeholder="วิชา"><input id="cl-teacher" class="input" placeholder="ครูผู้สอน"><input id="cl-room" class="input" placeholder="ห้อง"></div>
         <button class="btn btn-gold btn-sm" onclick="addClass()">เพิ่มคาบ</button><div id="class-table" class="space-y-3"></div>`
 });
