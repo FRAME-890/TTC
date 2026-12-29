@@ -126,7 +126,7 @@ function renderRandomStage() {
     } else {
         const boxes = Math.min(pool.length, 18);
         stage.innerHTML = `<p class="text-xs muted mb-4">แตะกล่องที่ชอบเพื่อเปิด</p><div class="gift-grid">${
-            Array.from({ length: boxes }, (_, i) => `<button class="gift" onclick="openGift(this)" aria-label="กล่องที่ ${i + 1}">🎁</button>`).join('')}</div>`;
+            Array.from({ length: boxes }, (_, i) => `<button class="gift" onclick="openGift(this)" aria-label="กล่องที่ ${i + 1}"><span class="gift-no">${i + 1}</span>🎁</button>`).join('')}</div>`;
     }
 }
 
