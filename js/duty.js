@@ -54,7 +54,10 @@ function renderDutyInterface() {
     const daysOfWeek = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
     const today = daysOfWeek[new Date().getDay()];
 
-    if (myReg && myReg.day_name_en.toLowerCase() === today) {
+    if (myReg && myReg.day_name_en.toLowerCase() === today && dutyLocked()) {
+        document.getElementById('current-day-badge').innerText = `วัน${myReg.day_name_th || myReg.day_name_en}`;
+        setDutyChecklistLocked(true, 'บันทึกการเช็กชื่อวันนี้แล้ว หากต้องการแก้ไขให้แจ้งแอดมิน');
+    } else if (myReg && myReg.day_name_en.toLowerCase() === today) {
         document.getElementById('current-day-badge').innerText = `วัน${myReg.day_name_th || myReg.day_name_en}`;
         setDutyChecklistLocked(false);
         renderDutyChecklist(myReg.day_name_en);
@@ -103,6 +106,14 @@ function renderDutyInterface() {
             </div>`;
         grid.appendChild(card);
     });
+}
+
+// ผู้ใช้ทั่วไปบันทึกได้วันละครั้งต่อกลุ่มเวร แอดมินแก้ได้ตลอด
+function dutyLocked() {
+    if (userData.role === 'admin') return false;
+    const saved = historyOf(ymd(new Date()));
+    const day = DUTY_DAYS[new Date().getDay()];
+    return [...saved.values()].some(r => r.day_name_en.toLowerCase() === day);
 }
 
 function setDutyChecklistLocked(isLocked, message) {
@@ -169,7 +180,13 @@ async function submitDutyReport() {
         return s === false ? 'ไม่ทำเวร' : (s === 'leave' ? 'ลา' : 'ทำเวร');
     };
     const members = teammates.map(t => ({ id: t.student_id, name: t.student_name }));
-    if (!await saveDutyStatus(today, members, statusOf)) return;
+    // เช็กจากฐานข้อมูลอีกรอบ เผื่อเพื่อนในกลุ่มเพิ่งบันทึกไป
+    await loadDutyHistory();
+    if (dutyLocked()) {
+        await loadDutyData();
+        return showAlert('บันทึกแล้ว', 'มีคนบันทึกเวรวันนี้ไปแล้ว หากต้องการแก้ไขให้แจ้งแอดมิน', 'warning');
+    }
+    if (!await saveDutyStatus(today, members, statusOf, userData.role !== 'admin')) return;
 
     await loadDutyData();
     document.getElementById('report-text-output').value = dutyReportText(today);
