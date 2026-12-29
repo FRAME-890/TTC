@@ -7,7 +7,8 @@ async function loadDutyData() {
     const [duties, regs] = await Promise.all([
         _supabase.from('duties').select('*').order('id'),
         _supabase.from('duty_registrations').select('*'),
-        loadDutyHistory()
+        loadDutyHistory(),
+        loadCalendar()
     ]);
     dutiesConfig = duties.data || [];
     dutyRegistrations = regs.data || [];
@@ -69,6 +70,9 @@ function renderDutyInterface() {
         document.getElementById('current-day-badge').innerText = '---';
         setDutyChecklistLocked(true, 'คุณยังไม่ได้ลงทะเบียนเวร กรุณาเลือกวันเวรของคุณด้านล่างก่อน');
     }
+
+    const off = holidayName(ymd(new Date()));
+    if (off) setDutyChecklistLocked(true, `วันนี้เป็นวันหยุด (${off}) ไม่ต้องเช็กเวร`);
 
     dutiesConfig.forEach(day => {
         const dayEn = day.day_name_en.toLowerCase();
