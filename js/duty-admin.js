@@ -7,7 +7,6 @@ const DUTY_STATUS = [['ทำเวร', 'ทำแล้ว', 'p-ok'], ['ไม
 function renderAdminDutyCheck() {
     const $ = id => document.getElementById(id);
     $('adm-duty-date').value = adminDutyDate;
-    $('adm-duty-week1').value = dutyWeek1;
     $('adm-duty-title').innerText = `${thaiDate(adminDutyDate)} · ${weekLabel(adminDutyDate)}`;
     $('adm-duty-thisweek').innerText = weekLabel(ymd(new Date()));
 
@@ -28,14 +27,21 @@ function renderAdminDutyCheck() {
             </div>`).join('');
 
     const stats = new Map();
-    dutyHistory.forEach(r => {
+    const month = adminDutyDate.slice(0, 7);
+    const rows = dutyHistory.filter(r => statsMode === 'week'
+        ? mondayOf(r.duty_date) === monday : r.duty_date.slice(0, 7) === month);
+    $('adm-stats-title').innerText = statsMode === 'week'
+        ? `${weekLabel(adminDutyDate)} (เริ่ม ${thaiDate(monday)})`
+        : 'เดือน' + toDate(adminDutyDate).toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+    ['week', 'month'].forEach(m => $('adm-stats-' + m).classList.toggle('on', m === statsMode));
+    rows.forEach(r => {
         const s = stats.get(String(r.student_id)) || { name: r.student_name, 'ทำเวร': 0, 'ไม่ทำเวร': 0, 'ลา': 0 };
         s.name = r.student_name;
         s[r.status]++;
         stats.set(String(r.student_id), s);
     });
     $('adm-duty-stats').innerHTML = stats.size === 0
-        ? '<tr><td colspan="4"><div class="empty">ยังไม่มีประวัติ</div></td></tr>'
+        ? '<tr><td colspan="4"><div class="empty">ไม่มีข้อมูลในช่วงนี้</div></td></tr>'
         : [...stats].sort((a, b) => a[0].localeCompare(b[0], 'th', { numeric: true })).map(([, s]) =>
             `<tr><td>${esc(s.name)}</td><td>${s['ทำเวร']}</td><td>${s['ไม่ทำเวร']}</td><td>${s['ลา']}</td></tr>`).join('');
 }
@@ -64,9 +70,14 @@ async function markAllDuty() {
     if (rest.length && await saveDutyStatus(adminDutyDate, rest, 'ทำเวร')) await refreshAdminDuty();
 }
 
-async function saveDutyWeek1(date) {
-    if (!date) return;
-    const { error } = await _supabase.from('duty_settings').upsert({ id: 1, week1_date: date });
-    if (error) return showAlert('บันทึกไม่สำเร็จ', dbErrorText(error), 'error');
-    await refreshAdminDuty();
+// ---------------- สรุปสถิติ ----------------
+let statsMode = 'week';
+
+function toggleDutyStats() {
+    document.getElementById('adm-stats-card').classList.toggle('hidden');
+}
+
+function setStatsMode(mode) {
+    statsMode = mode;
+    renderAdminDutyCheck();
 }
